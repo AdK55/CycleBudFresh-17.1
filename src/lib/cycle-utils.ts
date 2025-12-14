@@ -1,0 +1,111 @@
+import { CycleInfo, Phase } from '@/types/database';
+import { differenceInDays, addDays, format } from 'date-fns';
+
+export function calculateCycleInfo(lastPeriodDate: string, cycleLength: number = 28, periodLength: number = 5): CycleInfo {
+  const lastPeriod = new Date(lastPeriodDate);
+  const today = new Date();
+  
+  // Calculate days since last period
+  const daysSinceLastPeriod = differenceInDays(today, lastPeriod);
+  
+  // Current day in cycle (1-indexed)
+  const currentDay = (daysSinceLastPeriod % cycleLength) + 1;
+  
+  // Determine phase
+  let phase: Phase;
+  if (currentDay <= periodLength) {
+    phase = 'menstrual';
+  } else if (currentDay <= 13) {
+    phase = 'follicular';
+  } else if (currentDay <= 16) {
+    phase = 'ovulation';
+  } else {
+    phase = 'luteal';
+  }
+  
+  // Days until next period
+  const daysUntilNextPeriod = cycleLength - currentDay + 1;
+  
+  // Days into period (if currently menstruating)
+  const daysIntoPeriod = phase === 'menstrual' ? currentDay : null;
+  
+  // Next period date
+  const cycleNumber = Math.floor(daysSinceLastPeriod / cycleLength);
+  const nextPeriodDate = addDays(lastPeriod, (cycleNumber + 1) * cycleLength);
+  
+  return {
+    currentDay,
+    phase,
+    daysUntilNextPeriod,
+    daysIntoPeriod,
+    nextPeriodDate,
+  };
+}
+
+export function getPhaseColor(phase: Phase): string {
+  switch (phase) {
+    case 'menstrual':
+      return 'hsl(0, 70%, 50%)';
+    case 'follicular':
+      return 'hsl(150, 70%, 45%)';
+    case 'ovulation':
+      return 'hsl(45, 90%, 50%)';
+    case 'luteal':
+      return 'hsl(270, 60%, 55%)';
+  }
+}
+
+export function getPhaseEmoji(phase: Phase): string {
+  switch (phase) {
+    case 'menstrual':
+      return '🔴';
+    case 'follicular':
+      return '🌱';
+    case 'ovulation':
+      return '✨';
+    case 'luteal':
+      return '🌙';
+  }
+}
+
+export function getPhaseName(phase: Phase): string {
+  switch (phase) {
+    case 'menstrual':
+      return 'Menstrual';
+    case 'follicular':
+      return 'Follicular';
+    case 'ovulation':
+      return 'Ovulation';
+    case 'luteal':
+      return 'Luteal';
+  }
+}
+
+export function getPhaseDescription(phase: Phase): string {
+  switch (phase) {
+    case 'menstrual':
+      return 'The Reset Phase';
+    case 'follicular':
+      return 'The Rise Phase';
+    case 'ovulation':
+      return 'The Peak Phase';
+    case 'luteal':
+      return 'The Wind-Down Phase';
+  }
+}
+
+export function formatDate(date: Date | string): string {
+  const d = typeof date === 'string' ? new Date(date) : date;
+  return format(d, 'MMM d, yyyy');
+}
+
+export function getSubscriptionLimit(tier: string): number {
+  switch (tier) {
+    case 'premium_20':
+      return 20;
+    case 'premium_3':
+      return 4;
+    default:
+      return 1;
+  }
+}
