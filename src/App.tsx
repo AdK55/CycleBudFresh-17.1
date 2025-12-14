@@ -2,25 +2,45 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Index from "./pages/Index";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider } from "@/hooks/useAuth";
+
+import Auth from "./pages/Auth";
+import Dashboard from "./pages/Dashboard";
+import PersonDetail from "./pages/PersonDetail";
+import Settings from "./pages/Settings";
+import Cycle101 from "./pages/education/Cycle101";
+import Hormones from "./pages/education/Hormones";
+import LifeStages from "./pages/education/LifeStages";
+import Support from "./pages/education/Support";
+import FAQ from "./pages/education/FAQ";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/person/:id" element={<PersonDetail />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/education/cycle-101" element={<Cycle101 />} />
+            <Route path="/education/hormones" element={<Hormones />} />
+            <Route path="/education/life-stages" element={<LifeStages />} />
+            <Route path="/education/support" element={<Support />} />
+            <Route path="/education/faq" element={<FAQ />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </AuthProvider>
   </QueryClientProvider>
 );
 
