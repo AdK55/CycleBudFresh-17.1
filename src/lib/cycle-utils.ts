@@ -99,13 +99,29 @@ export function formatDate(date: Date | string): string {
   return format(d, 'MMM d, yyyy');
 }
 
+export type SubscriptionTier = 'free' | 'premium_10' | 'premium_100';
+
+export interface TierInfo {
+  name: string;
+  limit: number;
+  price: number;
+  description: string;
+}
+
+export const SUBSCRIPTION_TIERS: Record<SubscriptionTier, TierInfo> = {
+  free: { name: 'Free', limit: 1, price: 0, description: '1 person' },
+  premium_10: { name: 'Standard', limit: 10, price: 5, description: '2-10 people' },
+  premium_100: { name: 'Plus', limit: 100, price: 20, description: 'Up to 100 people' },
+};
+
 export function getSubscriptionLimit(tier: string): number {
-  switch (tier) {
-    case 'premium_20':
-      return 20;
-    case 'premium_3':
-      return 4;
-    default:
-      return 1;
-  }
+  if (tier === 'premium_100') return 100;
+  if (tier === 'premium_10') return 10;
+  return 1;
+}
+
+export function getNextTier(currentTier: string, currentCount: number): SubscriptionTier | null {
+  if (currentTier === 'free' && currentCount >= 1) return 'premium_10';
+  if (currentTier === 'premium_10' && currentCount >= 10) return 'premium_100';
+  return null;
 }

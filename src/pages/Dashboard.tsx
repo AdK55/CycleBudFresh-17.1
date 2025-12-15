@@ -1,21 +1,28 @@
+import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useTrackedPersons } from '@/hooks/useTrackedPersons';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PersonCard } from '@/components/dashboard/PersonCard';
 import { AddPersonDialog } from '@/components/dashboard/AddPersonDialog';
-import { getSubscriptionLimit } from '@/lib/cycle-utils';
+import { UpgradeDialog } from '@/components/dashboard/UpgradeDialog';
+import { getSubscriptionLimit, getNextTier, SUBSCRIPTION_TIERS } from '@/lib/cycle-utils';
 import { Navigate } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
+import { Sparkles } from 'lucide-react';
 
 export default function Dashboard() {
   const { user, profile, loading: authLoading } = useAuth();
   const { persons, loading: personsLoading } = useTrackedPersons();
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   if (authLoading) return <div className="min-h-screen bg-background" />;
   if (!user) return <Navigate to="/auth" replace />;
 
-  const limit = getSubscriptionLimit(profile?.subscription_tier || 'free');
+  const currentTier = profile?.subscription_tier || 'free';
+  const limit = getSubscriptionLimit(currentTier);
   const canAddMore = persons.length < limit;
+  const nextTier = getNextTier(currentTier, persons.length);
 
   return (
     <AppLayout>
@@ -28,12 +35,27 @@ export default function Dashboard() {
           <AddPersonDialog disabled={!canAddMore} />
         </div>
 
-        {!canAddMore && (
-          <div className="p-4 rounded-lg bg-accent/10 border border-accent/30 text-sm">
-            You've reached your limit of {limit} tracked {limit === 1 ? 'person' : 'people'}. 
-            Upgrade to track more!
+        {!canAddMore && nextTier && (
+          <div className="p-4 rounded-xl bg-primary/10 border border-primary/30 flex items-center justify-between">
+            <div>
+              <p className="font-medium">You've reached your limit of {limit} {limit === 1 ? 'person' : 'people'}</p>
+              <p className="text-sm text-muted-foreground">
+                Upgrade to {SUBSCRIPTION_TIERS[nextTier].name} for ${SUBSCRIPTION_TIERS[nextTier].price}/mo to track {SUBSCRIPTION_TIERS[nextTier].description}
+              </p>
+            </div>
+            <Button onClick={() => setUpgradeOpen(true)} className="gap-2">
+              <Sparkles className="h-4 w-4" />
+              Upgrade
+            </Button>
           </div>
         )}
+
+        <UpgradeDialog
+          open={upgradeOpen}
+          onOpenChange={setUpgradeOpen}
+          currentTier={currentTier}
+          suggestedTier={nextTier || 'premium_10'}
+        />
 
         {personsLoading ? (
           <div className="grid gap-4 md:grid-cols-2">
