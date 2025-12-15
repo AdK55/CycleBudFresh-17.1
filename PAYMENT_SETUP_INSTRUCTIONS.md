@@ -24,8 +24,8 @@ To complete the PayPal Business API integration, you still need to provide:
 Create or update `.env` file in the project root:
 ```bash
 VITE_PAYPAL_CLIENT_ID=AeDLuCnhyqyO7Hdy5tCOs8xITay3dGID_0qgIyfU650ZoOIYDKuGTyfPjOITRzpwcEoGeNMKHkrGlsz4
-VITE_PAYPAL_ENVIRONMENT=live
-VITE_PAYPAL_EMAIL=your-paypal@email.com  # Optional, for PayPal.me fallback
+VITE_PAYPAL_ENVIRONMENT=sandbox
+VITE_PAYPAL_EMAIL=your-blougat@gmail.com  # Optional, for PayPal.me fallback
 ```
 
 #### Server-Side (Supabase Secrets)

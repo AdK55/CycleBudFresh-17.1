@@ -19,32 +19,11 @@ export default function Dashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, profile, loading: authLoading } = useAuth();
   const { persons, loading: personsLoading, addPerson } = useTrackedPersons();
-  const { verifyPayPalPayment } = usePayment();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [name, setName] = useState('');
   const [lastPeriodDate, setLastPeriodDate] = useState('');
   const [loading, setLoading] = useState(false);
   const [addingTestPeople, setAddingTestPeople] = useState(false);
-
-  // Handle PayPal checkout return
-  useEffect(() => {
-    const paymentStatus = searchParams.get('payment');
-    const paymentId = searchParams.get('paymentId');
-    const payerId = searchParams.get('PayerID');
-
-    if (paymentStatus === 'success' && paymentId && payerId) {
-      // Verify the PayPal payment
-      verifyPayPalPayment(paymentId, payerId).then(() => {
-        // Remove query params after verification
-        setSearchParams({});
-      }).catch(() => {
-        setSearchParams({});
-      });
-    } else if (paymentStatus === 'canceled') {
-      // User canceled checkout
-      setSearchParams({});
-    }
-  }, [searchParams, verifyPayPalPayment, setSearchParams]);
 
   // Check for new cycles and create notifications
   useEffect(() => {

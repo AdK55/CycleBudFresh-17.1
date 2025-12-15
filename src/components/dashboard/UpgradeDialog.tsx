@@ -87,9 +87,10 @@ export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }
                     className="w-full mt-3"
                     variant={isSuggested || showOnlyPlus ? 'default' : 'outline'}
                     onClick={() => handleUpgrade(tier)}
+                    size="lg"
                   >
                     <Check className="h-4 w-4 mr-2" />
-                    Upgrade to {info.name}
+                    {isSuggested || showOnlyPlus ? `Yeah, upgrade to ${info.name}!` : `Upgrade to ${info.name}`}
                   </Button>
                 )}
               </div>
@@ -98,7 +99,7 @@ export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }
         </div>
 
         <p className="text-xs text-center text-muted-foreground mt-4">
-          Secure payments powered by PayPal
+          Secure payments powered by Stripe
         </p>
       </DialogContent>
     </Dialog>

@@ -1,10 +1,10 @@
-# Cycle Companion
+# CycleBud
 
 A comprehensive web application for tracking and understanding menstrual cycles, designed to help users support the women in their lives with cycle awareness and insights.
 
 ## About
 
-Cycle Companion is a modern, user-friendly application that provides:
+CycleBud is a modern, user-friendly application that provides:
 
 - **Cycle Tracking**: Track multiple people's menstrual cycles with personalized cycle overviews
 - **Hormone Insights**: Visualize hormone levels (Estrogen and Progesterone) throughout the cycle
@@ -50,7 +50,7 @@ This project is built with:
 1. Clone the repository:
 ```sh
 git clone <YOUR_GIT_URL>
-cd kindred-cycle-guide
+cd cyclebud
 ```
 
 2. Install dependencies:

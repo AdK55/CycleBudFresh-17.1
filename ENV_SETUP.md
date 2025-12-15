@@ -1,18 +1,13 @@
 # Environment Variables Setup Guide
 
-## ✅ PayPal Client ID Configured
-
-Your PayPal Client ID for **SANDBOX** environment:
-```
-AeDLuCnhyqyO7Hdy5tCOs8xITay3dGID_0qgIyfU650ZoOIYDKuGTyfPjOITRzpwcEoGeNMKHkrGlsz4
-```
-
 ## 📝 Setup Instructions
 
 ### 1. Create `.env` File
 
-Copy `.env.example` to `.env`:
+Create a `.env` file in the project root:
+
 ```bash
+# Copy from .env.example if it exists
 cp .env.example .env
 ```
 
@@ -22,67 +17,72 @@ Open `.env` and update with your actual values:
 
 ```bash
 # Supabase Configuration (Required)
-VITE_SUPABASE_URL=your_actual_supabase_url
-VITE_SUPABASE_PUBLISHABLE_KEY=your_actual_supabase_key
+VITE_SUPABASE_URL=your_supabase_url
+VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_key
 
-# PayPal Configuration (Live Environment)
-VITE_PAYPAL_CLIENT_ID=AeDLuCnhyqyO7Hdy5tCOs8xITay3dGID_0qgIyfU650ZoOIYDKuGTyfPjOITRzpwcEoGeNMKHkrGlsz4
-VITE_PAYPAL_ENVIRONMENT=live
-VITE_PAYPAL_EMAIL=your-paypal-business@email.com
+# Stripe Configuration (Required for payments)
+VITE_STRIPE_PUBLISHABLE_KEY=your_stripe_publishable_key
 ```
+
+**⚠️ Important**: 
+- Never commit `.env` file to git (it's in `.gitignore`)
+- Use `pk_test_...` for test mode, `pk_live_...` for production
+- Get your keys from Stripe Dashboard → Developers → API keys
 
 ### 3. Set Supabase Secrets (Server-Side)
 
 Go to **Supabase Dashboard** → **Project Settings** → **Edge Functions** → **Secrets**:
 
 ```bash
-PAYPAL_CLIENT_SECRET=your_client_secret_from_paypal
-PAYPAL_ENVIRONMENT=live
+STRIPE_SECRET_KEY=your_stripe_secret_key
+STRIPE_WEBHOOK_SECRET=your_webhook_signing_secret
+STRIPE_PRICE_ID_PREMIUM_10=your_price_id_for_standard_plan
+STRIPE_PRICE_ID_PREMIUM_100=your_price_id_for_plus_plan
 ```
 
 **⚠️ Important**: 
-- Never commit `.env` file to git (it's in `.gitignore`)
-- Client Secret must be in Supabase Secrets, NOT in `.env`
-- Client Secret is server-side only
+- Secret keys must be in Supabase Secrets, NOT in `.env`
+- Use `sk_test_...` for test mode, `sk_live_...` for production
+- Get webhook secret from Stripe Dashboard → Developers → Webhooks
 
-## 🔐 Still Need: PayPal Client Secret
+## 🔐 Stripe Setup
 
-To complete PayPal integration, get your **Client Secret**:
+To complete Stripe integration:
 
-1. Go to https://developer.paypal.com/
-2. Log in with your PayPal Business account
-3. Navigate to **Dashboard** → **My Apps & Credentials**
-4. Find your app (the one with the Client ID above)
-5. Under **"REST API credentials"**, click **"Show"** next to **Secret**
-6. Copy the **Client Secret**
-7. Add it to **Supabase Secrets** (see step 3 above)
+1. Create a Stripe account at https://stripe.com
+2. Get your API keys from Dashboard → Developers → API keys
+3. Create Products and Prices:
+   - **Standard Plan**: $1/month subscription
+   - **Plus Plan**: $5/month subscription
+4. Copy the Price IDs for each plan
+5. Configure webhook endpoint (see STRIPE_MIGRATION_COMPLETE.md)
 
 ## 🚀 Deployment
 
 ### For Vercel/Netlify/etc:
 
 Set these environment variables in your deployment platform:
-- `VITE_PAYPAL_CLIENT_ID`
-- `VITE_PAYPAL_ENVIRONMENT`
-- `VITE_PAYPAL_EMAIL` (optional)
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
+- `VITE_STRIPE_PUBLISHABLE_KEY`
 - All other `VITE_*` variables
 
 ### For Supabase Edge Functions:
 
 Set secrets in Supabase Dashboard:
-- `PAYPAL_CLIENT_SECRET`
-- `PAYPAL_ENVIRONMENT`
+- `STRIPE_SECRET_KEY`
+- `STRIPE_WEBHOOK_SECRET`
+- `STRIPE_PRICE_ID_PREMIUM_10`
+- `STRIPE_PRICE_ID_PREMIUM_100`
 
 ## ✅ Verification
 
 After setting up:
 1. Restart your dev server (`npm run dev`)
-2. Check browser console for PayPal SDK loading
-3. Test payment flow (use test mode first if available)
+2. Check browser console for any errors
+3. Test payment flow (use Stripe test mode first)
 
 ## 📚 Related Files
 
-- `.env.example` - Template for environment variables
-- `PAYMENT_SETUP_INSTRUCTIONS.md` - Detailed payment setup
-- `PAYMENT_SYSTEM_REVIEW.md` - Technical review
-
+- `STRIPE_MIGRATION_COMPLETE.md` - Complete Stripe setup guide
+- `PAYMENT_INTEGRATION.md` - Payment integration details

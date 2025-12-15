@@ -82,10 +82,11 @@ serve(async (req) => {
         .eq("user_id", userId);
     }
 
-    // Create Stripe Checkout Session
+    // Create Stripe Checkout Session with all payment methods enabled
+    // Stripe automatically shows Google Pay, Apple Pay, Link, etc. based on availability
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
-      payment_method_types: ["card"],
+      payment_method_types: ["card", "link"], // Link enables one-click payments
       line_items: [
         {
           price: PRICE_IDS[tier],
@@ -107,6 +108,24 @@ serve(async (req) => {
       },
       // Allow promotion codes
       allow_promotion_codes: true,
+      // Enable automatic payment methods (Google Pay, Apple Pay, etc.)
+      // Stripe automatically detects and shows available payment methods
+      payment_method_options: {
+        card: {
+          request_three_d_secure: "automatic", // Enable 3D Secure for better security
+        },
+      },
+      // Enable automatic tax calculation if configured
+      automatic_tax: {
+        enabled: false, // Set to true if you have Stripe Tax configured
+      },
+      // Collect billing address for better fraud prevention
+      billing_address_collection: "auto",
+      // Enable customer portal for subscription management
+      customer_update: {
+        address: "auto",
+        name: "auto",
+      },
     });
 
     return new Response(

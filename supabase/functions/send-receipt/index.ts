@@ -93,7 +93,7 @@ serve(async (req) => {
         <div class="container">
           <div class="header">
             <h1>Payment Receipt</h1>
-            <p>Cycle Companion</p>
+            <p>CycleBud</p>
           </div>
           <div class="content">
             <div class="receipt-info">

@@ -9,7 +9,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('push', (event) => {
   const data = event.data ? event.data.json() : {};
-  const title = data.title || 'Cycle Companion';
+  const title = data.title || 'CycleBud';
   const options = {
     body: data.message || 'You have a new notification',
     icon: '/favicon.ico',

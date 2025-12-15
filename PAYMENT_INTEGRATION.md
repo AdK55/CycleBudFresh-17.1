@@ -1,6 +1,6 @@
 # Payment Integration Guide
 
-This document outlines the payment integration setup for Cycle Companion, following industry best practices for web and mobile app payments.
+This document outlines the payment integration setup for CycleBud, following industry best practices for web and mobile app payments.
 
 ## Web App Payments (Stripe Checkout)
 

@@ -1,6 +1,6 @@
 # Monitoring & Analytics Setup Guide
 
-This guide explains how to set up error tracking, analytics, and monitoring for Cycle Companion.
+This guide explains how to set up error tracking, analytics, and monitoring for CycleBud.
 
 ## Overview
 

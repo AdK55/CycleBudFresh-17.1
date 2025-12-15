@@ -18,7 +18,7 @@ const Dashboard = lazy(() => import("./pages/Dashboard"));
 const PersonDetail = lazy(() => import("./pages/PersonDetail"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Admin = lazy(() => import("./pages/Admin"));
-const PaymentPageNew = lazy(() => import("./pages/PaymentPageNew"));
+const PaymentPage = lazy(() => import("./pages/PaymentPage"));
 const Cycle101 = lazy(() => import("./pages/education/Cycle101"));
 const Hormones = lazy(() => import("./pages/education/Hormones"));
 const LifeStages = lazy(() => import("./pages/education/LifeStages"));
@@ -62,7 +62,7 @@ const App = () => (
                   <Route path="/person/:id" element={<ErrorBoundary><PersonDetail /></ErrorBoundary>} />
                   <Route path="/settings" element={<ErrorBoundary><Settings /></ErrorBoundary>} />
                   <Route path="/admin" element={<ErrorBoundary><Admin /></ErrorBoundary>} />
-                  <Route path="/payment" element={<ErrorBoundary><PaymentPageNew /></ErrorBoundary>} />
+                  <Route path="/payment" element={<ErrorBoundary><PaymentPage /></ErrorBoundary>} />
                   <Route path="/education/cycle-101" element={<ErrorBoundary><Cycle101 /></ErrorBoundary>} />
                   <Route path="/education/hormones" element={<ErrorBoundary><Hormones /></ErrorBoundary>} />
                   <Route path="/education/life-stages" element={<ErrorBoundary><LifeStages /></ErrorBoundary>} />

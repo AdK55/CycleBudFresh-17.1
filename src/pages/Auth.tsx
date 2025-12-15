@@ -79,7 +79,7 @@ export default function Auth() {
           <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center">
             <span className="text-3xl">🌙</span>
           </div>
-          <CardTitle className="text-2xl gradient-text">Cycle Companion</CardTitle>
+          <CardTitle className="text-2xl gradient-text">CycleBud</CardTitle>
           <CardDescription>{isSignUp ? 'Create your account' : 'Welcome back'}</CardDescription>
         </CardHeader>
         <CardContent>

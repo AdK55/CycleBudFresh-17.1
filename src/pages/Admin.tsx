@@ -62,8 +62,9 @@ interface PaymentTransaction {
   subscription_tier: string;
   amount: number;
   currency: string;
-  paypal_order_id: string;
-  paypal_payer_id: string | null;
+  stripe_checkout_session_id: string | null;
+  stripe_payment_intent_id: string | null;
+  stripe_subscription_id: string | null;
   status: string;
   receipt_number: string;
   created_at: string;
@@ -159,7 +160,7 @@ export default function Admin() {
             last_payment_date: lastPayment?.created_at || undefined,
             last_payment_amount: lastPayment ? parseFloat(lastPayment.amount.toString()) : undefined,
             subscription_status: profile.subscription_tier,
-            payment_method: 'PayPal',
+            payment_method: 'Stripe',
           };
 
           return {
@@ -455,7 +456,7 @@ export default function Admin() {
   };
 
   const exportPaymentsToCSV = () => {
-    const headers = ['Date', 'Email', 'Subscription Tier', 'Amount', 'Currency', 'Receipt Number', 'PayPal Order ID', 'Status'];
+    const headers = ['Date', 'Email', 'Subscription Tier', 'Amount', 'Currency', 'Receipt Number', 'Stripe Session ID', 'Status'];
     const rows = payments.map(p => [
       format(new Date(p.created_at), 'yyyy-MM-dd HH:mm:ss'),
       p.user_email || 'N/A',
@@ -463,7 +464,7 @@ export default function Admin() {
       p.amount.toString(),
       p.currency,
       p.receipt_number,
-      p.paypal_order_id,
+      p.stripe_checkout_session_id || 'N/A',
       p.status,
     ]);
 
@@ -795,7 +796,7 @@ export default function Admin() {
                               </div>
                               <div>
                                 <p className="text-muted-foreground">Payment Method</p>
-                                <p className="font-semibold">{userProfile.payment_info.payment_method || 'PayPal'}</p>
+                                <p className="font-semibold">{userProfile.payment_info.payment_method || 'Stripe'}</p>
                               </div>
                             </div>
                           </div>
@@ -954,7 +955,7 @@ export default function Admin() {
                           <th className="text-left p-3 text-sm font-semibold">Tier</th>
                           <th className="text-left p-3 text-sm font-semibold">Amount</th>
                           <th className="text-left p-3 text-sm font-semibold">Receipt</th>
-                          <th className="text-left p-3 text-sm font-semibold">PayPal Order ID</th>
+                          <th className="text-left p-3 text-sm font-semibold">Stripe Session ID</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -978,7 +979,7 @@ export default function Admin() {
                               {payment.receipt_number}
                             </td>
                             <td className="p-3 text-sm font-mono text-xs text-muted-foreground">
-                              {payment.paypal_order_id.substring(0, 20)}...
+                              {payment.stripe_checkout_session_id ? payment.stripe_checkout_session_id.substring(0, 20) + '...' : 'N/A'}
                             </td>
                           </tr>
                         ))}

@@ -49,7 +49,7 @@ export function AppSidebar() {
             <span className="text-xl">🌙</span>
           </div>
           <div>
-            <h1 className="font-bold text-lg gradient-text">Cycle Companion</h1>
+            <h1 className="font-bold text-lg gradient-text">CycleBud</h1>
             <p className="text-xs text-muted-foreground">Your guide to understanding</p>
           </div>
         </div>
