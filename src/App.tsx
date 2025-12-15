@@ -32,26 +32,24 @@ const App = () => (
           <Toaster />
           <Sonner />
           <BrowserRouter>
-            <ErrorBoundary>
-              <AnalyticsWrapper>
-                <Routes>
-                  <Route path="/" element={<Index />} />
-                  <Route path="/auth" element={<Auth />} />
-                  <Route path="/front-page" element={<FrontPage />} />
-                  <Route path="/dashboard" element={<Dashboard />} />
-                  <Route path="/person/:id" element={<PersonDetail />} />
-                  <Route path="/settings" element={<Settings />} />
-                  <Route path="/admin" element={<Admin />} />
-                      <Route path="/payment" element={<PaymentPageNew />} />
-                  <Route path="/education/cycle-101" element={<Cycle101 />} />
-                  <Route path="/education/hormones" element={<Hormones />} />
-                  <Route path="/education/life-stages" element={<LifeStages />} />
-                  <Route path="/education/support" element={<Support />} />
-                  <Route path="/education/faq" element={<FAQ />} />
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
-              </AnalyticsWrapper>
-            </ErrorBoundary>
+            <AnalyticsWrapper>
+              <Routes>
+                <Route path="/" element={<Index />} />
+                <Route path="/auth" element={<Auth />} />
+                <Route path="/front-page" element={<FrontPage />} />
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/person/:id" element={<PersonDetail />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="/admin" element={<Admin />} />
+                <Route path="/payment" element={<PaymentPageNew />} />
+                <Route path="/education/cycle-101" element={<Cycle101 />} />
+                <Route path="/education/hormones" element={<Hormones />} />
+                <Route path="/education/life-stages" element={<LifeStages />} />
+                <Route path="/education/support" element={<Support />} />
+                <Route path="/education/faq" element={<FAQ />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </AnalyticsWrapper>
           </BrowserRouter>
         </TooltipProvider>
       </AuthProvider>

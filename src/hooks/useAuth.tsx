@@ -29,8 +29,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .eq('user_id', userId)
       .maybeSingle();
     
-    if (data && !error) {
+    if (error) {
+      // Log error for debugging
+      console.error('Error fetching profile:', error);
+      // Send to Sentry if available
+      if (import.meta.env.PROD) {
+        import('@sentry/react').then((Sentry) => {
+          Sentry.captureException(error, {
+            tags: { component: 'useAuth', action: 'fetchProfile' },
+          });
+        }).catch(() => {
+          // Sentry not initialized, ignore
+        });
+      }
+      setProfile(null);
+      return;
+    }
+    
+    if (data) {
       setProfile(data as Profile);
+    } else {
+      setProfile(null);
     }
   };
 

@@ -1,6 +1,18 @@
 import { CycleInfo, Phase } from '@/types/database';
 import { differenceInDays, addDays, format } from 'date-fns';
 
+// Cycle calculation constants
+const DEFAULT_LUTEAL_PHASE_LENGTH = 14; // Average luteal phase length in days
+const LUTEAL_PHASE_MAX_RATIO = 0.5; // Maximum ratio of cycle length for luteal phase
+const OVULATION_WINDOW_DAYS = 2; // Ovulation window duration in days
+
+/**
+ * Calculates cycle information based on last period date, cycle length, and period length
+ * @param lastPeriodDate - The date of the last period (ISO string or Date)
+ * @param cycleLength - Average cycle length in days (default: 28)
+ * @param periodLength - Average period length in days (default: 5)
+ * @returns CycleInfo object with current day, phase, and related calculations
+ */
 export function calculateCycleInfo(lastPeriodDate: string, cycleLength: number = 28, periodLength: number = 5): CycleInfo {
   const lastPeriod = new Date(lastPeriodDate);
   const today = new Date();
@@ -15,8 +27,8 @@ export function calculateCycleInfo(lastPeriodDate: string, cycleLength: number =
   // Medical standard: Luteal phase is typically 12-16 days (average 14 days)
   // Ovulation typically occurs around day 14 in a 28-day cycle
   // For variable cycle lengths, we adjust proportionally
-  const lutealPhaseLength = Math.min(14, Math.floor(cycleLength * 0.5)); // Luteal phase is relatively fixed, but cap at 50% of cycle
-  const ovulationStart = Math.max(periodLength + 1, cycleLength - lutealPhaseLength - 2); // 2 days for ovulation window, ensure it's after period
+  const lutealPhaseLength = Math.min(DEFAULT_LUTEAL_PHASE_LENGTH, Math.floor(cycleLength * LUTEAL_PHASE_MAX_RATIO));
+  const ovulationStart = Math.max(periodLength + 1, cycleLength - lutealPhaseLength - OVULATION_WINDOW_DAYS);
   const ovulationEnd = Math.max(ovulationStart, cycleLength - lutealPhaseLength);
   const follicularStart = periodLength + 1;
   const follicularEnd = Math.max(follicularStart, ovulationStart - 1);

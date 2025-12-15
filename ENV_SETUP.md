@@ -2,7 +2,7 @@
 
 ## ✅ PayPal Client ID Configured
 
-Your PayPal Client ID for **LIVE** environment:
+Your PayPal Client ID for **SANDBOX** environment:
 ```
 AeDLuCnhyqyO7Hdy5tCOs8xITay3dGID_0qgIyfU650ZoOIYDKuGTyfPjOITRzpwcEoGeNMKHkrGlsz4
 ```

@@ -8,6 +8,7 @@ import { CycleArc } from '@/components/cycle/CycleArc';
 import { HormoneChart } from '@/components/cycle/HormoneChart';
 import { DayInsightCard } from '@/components/cycle/DayInsightCard';
 import { calculateCycleInfo, formatDate, getSubscriptionLimit } from '@/lib/cycle-utils';
+import { editPersonSchema } from '@/lib/validation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
@@ -51,6 +52,11 @@ export default function PersonDetail() {
   const [editedCycleLength, setEditedCycleLength] = useState<string>('28');
   const [editedLastPeriodDate, setEditedLastPeriodDate] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<{
+    last_period_date?: string;
+    cycle_length?: string;
+    period_length?: string;
+  }>({});
 
   if (authLoading) return <div className="min-h-screen bg-background" />;
   if (!user) return <Navigate to="/auth" replace />;
@@ -162,38 +168,41 @@ export default function PersonDetail() {
   const handleSaveEdit = async () => {
     if (!person) return;
     
-    const periodLengthNum = parseInt(editedPeriodLength) || 5;
-    const cycleLengthNum = parseInt(editedCycleLength) || 28;
+    // Clear previous errors
+    setValidationErrors({});
     
-    // Validate values
-    if (periodLengthNum < 1 || periodLengthNum > 14) {
-      toast({
-        variant: 'destructive',
-        title: 'Invalid Period Length',
-        description: 'Period length must be between 1 and 14 days.',
-      });
-      return;
-    }
+    // Parse and validate input
+    const periodLengthNum = editedPeriodLength ? parseInt(editedPeriodLength) : undefined;
+    const cycleLengthNum = editedCycleLength ? parseInt(editedCycleLength) : undefined;
     
-    if (cycleLengthNum < 21 || cycleLengthNum > 35) {
-      toast({
-        variant: 'destructive',
-        title: 'Invalid Cycle Length',
-        description: 'Cycle length must be between 21 and 35 days.',
+    // Validate with Zod schema
+    const result = editPersonSchema.safeParse({
+      last_period_date: editedLastPeriodDate,
+      cycle_length: cycleLengthNum,
+      period_length: periodLengthNum,
+    });
+    
+    if (!result.success) {
+      const errors = result.error.flatten().fieldErrors;
+      setValidationErrors({
+        last_period_date: errors.last_period_date?.[0],
+        cycle_length: errors.cycle_length?.[0],
+        period_length: errors.period_length?.[0],
       });
       return;
     }
     
     setIsSaving(true);
     const { error } = await updatePerson(person.id, {
-      last_period_date: editedLastPeriodDate,
-      period_length: periodLengthNum,
-      cycle_length: cycleLengthNum,
+      last_period_date: result.data.last_period_date,
+      period_length: result.data.period_length,
+      cycle_length: result.data.cycle_length,
     });
     setIsSaving(false);
     
     if (!error) {
       setEditDialogOpen(false);
+      setValidationErrors({});
       toast({
         title: 'Updated',
         description: 'Period information has been updated successfully.',
@@ -223,6 +232,7 @@ export default function PersonDetail() {
                   size="sm"
                   onClick={handleEditLastPeriod}
                   className="h-7 px-2 text-xs"
+                  aria-label="Edit last period date"
                 >
                   Edit
                 </Button>
@@ -241,6 +251,7 @@ export default function PersonDetail() {
                   size="sm"
                   onClick={handleConfirmLastPeriod}
                   className="h-7 px-3 text-xs"
+                  aria-label="Confirm last period date change"
                 >
                   Confirm
                 </Button>
@@ -249,6 +260,7 @@ export default function PersonDetail() {
                   size="sm"
                   onClick={handleRevertLastPeriod}
                   className="h-7 px-3 text-xs"
+                  aria-label="Revert last period date change"
                 >
                   Revert
                 </Button>
@@ -257,6 +269,7 @@ export default function PersonDetail() {
                   size="sm"
                   onClick={handleCancelEdit}
                   className="h-7 px-3 text-xs"
+                  aria-label="Cancel editing last period date"
                 >
                   Cancel
                 </Button>
@@ -319,6 +332,7 @@ export default function PersonDetail() {
             onClick={handleOpenEditDialog}
             className="gap-2"
             style={{ backgroundColor: 'hsl(45, 100%, 50%)', color: 'hsl(45, 100%, 15%)' }}
+            aria-label="Edit period information"
           >
             <Edit className="h-4 w-4" />
             Edit
@@ -327,6 +341,7 @@ export default function PersonDetail() {
             onClick={handleSetAsFrontPage}
             className="gap-2"
             style={{ backgroundColor: 'hsl(200, 100%, 70%)', color: 'hsl(200, 100%, 20%)' }}
+            aria-label={`Set ${person.name} as front page`}
           >
             <Home className="h-4 w-4" />
             Set as Front Page
@@ -335,6 +350,7 @@ export default function PersonDetail() {
             variant="destructive"
             onClick={() => setDeleteDialogOpen(true)}
             className="gap-2 ml-auto"
+            aria-label={`Delete ${person.name} from tracking`}
           >
             <Trash2 className="h-4 w-4" />
             Delete Person
@@ -357,8 +373,18 @@ export default function PersonDetail() {
                 id="lastPeriodDate"
                 type="date"
                 value={editedLastPeriodDate}
-                onChange={(e) => setEditedLastPeriodDate(e.target.value)}
+                onChange={(e) => {
+                  setEditedLastPeriodDate(e.target.value);
+                  setValidationErrors(prev => ({ ...prev, last_period_date: undefined }));
+                }}
+                aria-invalid={!!validationErrors.last_period_date}
+                aria-describedby={validationErrors.last_period_date ? 'lastPeriodDate-error' : undefined}
               />
+              {validationErrors.last_period_date && (
+                <p id="lastPeriodDate-error" className="text-xs text-destructive" role="alert">
+                  {validationErrors.last_period_date}
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="cycleLength">Average Cycle Length (days)</Label>
@@ -368,11 +394,22 @@ export default function PersonDetail() {
                 min="21"
                 max="35"
                 value={editedCycleLength}
-                onChange={(e) => setEditedCycleLength(e.target.value)}
+                onChange={(e) => {
+                  setEditedCycleLength(e.target.value);
+                  setValidationErrors(prev => ({ ...prev, cycle_length: undefined }));
+                }}
+                aria-invalid={!!validationErrors.cycle_length}
+                aria-describedby={validationErrors.cycle_length ? 'cycleLength-error' : undefined}
               />
-              <p className="text-xs text-muted-foreground">
-                The average number of days in a complete cycle (21-35 days). Normal average is 28 days.
-              </p>
+              {validationErrors.cycle_length ? (
+                <p id="cycleLength-error" className="text-xs text-destructive" role="alert">
+                  {validationErrors.cycle_length}
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  The average number of days in a complete cycle (21-35 days). Normal average is 28 days.
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="periodLength">Average Period Length (days)</Label>
@@ -382,11 +419,22 @@ export default function PersonDetail() {
                 min="1"
                 max="14"
                 value={editedPeriodLength}
-                onChange={(e) => setEditedPeriodLength(e.target.value)}
+                onChange={(e) => {
+                  setEditedPeriodLength(e.target.value);
+                  setValidationErrors(prev => ({ ...prev, period_length: undefined }));
+                }}
+                aria-invalid={!!validationErrors.period_length}
+                aria-describedby={validationErrors.period_length ? 'periodLength-error' : undefined}
               />
-              <p className="text-xs text-muted-foreground">
-                The average number of days your period typically lasts (1-14 days). Normal average is 5 days.
-              </p>
+              {validationErrors.period_length ? (
+                <p id="periodLength-error" className="text-xs text-destructive" role="alert">
+                  {validationErrors.period_length}
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  The average number of days your period typically lasts (1-14 days). Normal average is 5 days.
+                </p>
+              )}
             </div>
           </div>
           <DialogFooter>
@@ -394,6 +442,7 @@ export default function PersonDetail() {
               variant="outline"
               onClick={() => setEditDialogOpen(false)}
               disabled={isSaving}
+              aria-label="Cancel editing period information"
             >
               Cancel
             </Button>
@@ -410,6 +459,7 @@ export default function PersonDetail() {
                 parseInt(editedPeriodLength) > 14
               }
               style={{ backgroundColor: 'hsl(45, 100%, 50%)', color: 'hsl(45, 100%, 15%)' }}
+              aria-label="Save period information changes"
             >
               {isSaving ? 'Saving...' : 'Save Changes'}
             </Button>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { TrackedPerson } from '@/types/database';
 import { useAuth } from './useAuth';
@@ -10,7 +10,7 @@ export function useTrackedPersons() {
   const { user } = useAuth();
   const { toast } = useToast();
 
-  const fetchPersons = async () => {
+  const fetchPersons = useCallback(async () => {
     if (!user) {
       setPersons([]);
       setLoading(false);
@@ -33,11 +33,11 @@ export function useTrackedPersons() {
       setPersons((data as TrackedPerson[]) || []);
     }
     setLoading(false);
-  };
+  }, [user, toast]);
 
   useEffect(() => {
     fetchPersons();
-  }, [user]);
+  }, [fetchPersons]);
 
   const addPerson = async (person: Omit<TrackedPerson, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => {
     if (!user) return { error: new Error('Not authenticated') };
