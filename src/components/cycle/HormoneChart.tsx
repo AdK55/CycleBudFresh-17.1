@@ -69,8 +69,8 @@ export function HormoneChart({ cycleInfo, cycleLength = 28 }: HormoneChartProps)
 
       return {
         day,
-        estrogen: Math.max(0, Math.min(100, estrogen)),
-        progesterone: Math.max(0, Math.min(100, progesterone)),
+        estrogen: Math.round(Math.max(0, Math.min(100, estrogen))),
+        progesterone: Math.round(Math.max(0, Math.min(100, progesterone))),
       };
     });
   }, [cycleLength]);
@@ -120,20 +120,20 @@ export function HormoneChart({ cycleInfo, cycleLength = 28 }: HormoneChartProps)
           />
           
           <Area
-            type="monotone"
+            type="natural"
             dataKey="progesterone"
             stroke="hsl(260, 50%, 70%)"
-            strokeWidth={2.5}
+            strokeWidth={2}
             fill="url(#progesteroneGradient)"
             name="Progesterone"
             dot={false}
             activeDot={{ r: 4, strokeWidth: 0 }}
           />
           <Area
-            type="monotone"
+            type="natural"
             dataKey="estrogen"
             stroke="hsl(10, 70%, 65%)"
-            strokeWidth={2.5}
+            strokeWidth={2}
             fill="url(#estrogenGradient)"
             name="Estrogen"
             dot={false}
