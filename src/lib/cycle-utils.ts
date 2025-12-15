@@ -115,13 +115,14 @@ export const SUBSCRIPTION_TIERS: Record<SubscriptionTier, TierInfo> = {
 };
 
 export function getSubscriptionLimit(tier: string): number {
-  if (tier === 'premium_100') return 100;
-  if (tier === 'premium_10') return 10;
+  if (tier === 'premium_100' || tier === 'premium_20') return 100;
+  if (tier === 'premium_10' || tier === 'premium_3') return 10;
   return 1;
 }
 
 export function getNextTier(currentTier: string, currentCount: number): SubscriptionTier | null {
   if (currentTier === 'free' && currentCount >= 1) return 'premium_10';
-  if (currentTier === 'premium_10' && currentCount >= 10) return 'premium_100';
+  if ((currentTier === 'premium_10' || currentTier === 'premium_3') && currentCount >= 10) return 'premium_100';
+  if ((currentTier === 'premium_100' || currentTier === 'premium_20') && currentCount >= 100) return null;
   return null;
 }

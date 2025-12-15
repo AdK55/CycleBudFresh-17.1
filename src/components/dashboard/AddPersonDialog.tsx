@@ -5,24 +5,45 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Plus } from 'lucide-react';
 import { useTrackedPersons } from '@/hooks/useTrackedPersons';
+import { useAuth } from '@/hooks/useAuth';
+import { getSubscriptionLimit } from '@/lib/cycle-utils';
+import { UpgradeDialog } from './UpgradeDialog';
+import { getNextTier } from '@/lib/cycle-utils';
 
 interface AddPersonDialogProps {
   disabled?: boolean;
+  onUpgradeRequest?: () => void;
 }
 
-export function AddPersonDialog({ disabled }: AddPersonDialogProps) {
+export function AddPersonDialog({ disabled, onUpgradeRequest }: AddPersonDialogProps) {
   const [open, setOpen] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [name, setName] = useState('');
   const [lastPeriodDate, setLastPeriodDate] = useState('');
   const [cycleLength, setCycleLength] = useState('28');
   const [periodLength, setPeriodLength] = useState('5');
   const [loading, setLoading] = useState(false);
   
-  const { addPerson } = useTrackedPersons();
+  const { addPerson, persons } = useTrackedPersons();
+  const { profile } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !lastPeriodDate) return;
+
+    // BYPASS: Temporarily disabled for testing - allow unlimited persons
+    // const currentTier = profile?.subscription_tier || 'free';
+    // const limit = getSubscriptionLimit(currentTier);
+    // 
+    // // Check if user is at their limit
+    // if (persons.length >= limit) {
+    //   setOpen(false);
+    //   setUpgradeOpen(true);
+    //   if (onUpgradeRequest) {
+    //     onUpgradeRequest();
+    //   }
+    //   return;
+    // }
 
     setLoading(true);
     const { error } = await addPerson({
@@ -109,6 +130,13 @@ export function AddPersonDialog({ disabled }: AddPersonDialogProps) {
           </Button>
         </form>
       </DialogContent>
+      
+      <UpgradeDialog
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        currentTier={profile?.subscription_tier || 'free'}
+        suggestedTier={getNextTier(profile?.subscription_tier || 'free', persons.length) || 'premium_10'}
+      />
     </Dialog>
   );
 }

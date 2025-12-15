@@ -6,6 +6,8 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 
 import Auth from "./pages/Auth";
+import Index from "./pages/Index";
+import FrontPage from "./pages/FrontPage";
 import Dashboard from "./pages/Dashboard";
 import PersonDetail from "./pages/PersonDetail";
 import Settings from "./pages/Settings";
@@ -26,8 +28,9 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/front-page" element={<FrontPage />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/person/:id" element={<PersonDetail />} />
             <Route path="/settings" element={<Settings />} />

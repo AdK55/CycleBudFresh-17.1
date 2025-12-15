@@ -17,7 +17,7 @@ export default function Auth() {
   const { toast } = useToast();
 
   if (user) {
-    navigate('/dashboard');
+    navigate('/');
     return null;
   }
 
@@ -37,7 +37,7 @@ export default function Auth() {
       });
     } else {
       toast({ title: isSignUp ? 'Account created!' : 'Welcome back!' });
-      navigate('/dashboard');
+      navigate('/');
     }
     setLoading(false);
   };

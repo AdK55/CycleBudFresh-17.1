@@ -1,4 +1,4 @@
-import { Home, BookOpen, FlaskConical, Calendar, Shield, HelpCircle, Settings, LogOut, UserPlus } from 'lucide-react';
+import { Home, BookOpen, FlaskConical, Calendar, Shield, HelpCircle, Settings, LogOut, UserPlus, LayoutGrid } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const mainNavItems = [
+  { title: 'Front Page', url: '/front-page', icon: LayoutGrid },
   { title: 'Dashboard', url: '/dashboard', icon: Home },
 ];
 
@@ -37,6 +38,7 @@ export function AppSidebar() {
   const { user, signOut } = useAuth();
 
   const isActive = (path: string) => location.pathname === path;
+  const isFrontPageActive = location.pathname === '/front-page' || location.pathname.startsWith('/person/');
   const isEducationActive = educationItems.some(item => isActive(item.url));
 
   return (
@@ -60,24 +62,30 @@ export function AppSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {mainNavItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
-                    <NavLink
-                      to={item.url}
-                      className={cn(
-                        'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all',
-                        isActive(item.url)
-                          ? 'bg-primary/10 text-primary'
-                          : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-                      )}
-                    >
-                      <item.icon className="h-5 w-5" />
-                      <span className="font-medium">{item.title}</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {mainNavItems.map((item) => {
+                const isItemActive = item.url === '/front-page' 
+                  ? isFrontPageActive 
+                  : isActive(item.url);
+                
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton asChild>
+                      <NavLink
+                        to={item.url}
+                        className={cn(
+                          'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all',
+                          isItemActive
+                            ? 'bg-primary/10 text-primary'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                        )}
+                      >
+                        <item.icon className="h-5 w-5" />
+                        <span className="font-medium">{item.title}</span>
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

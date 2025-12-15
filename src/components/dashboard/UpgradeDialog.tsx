@@ -11,7 +11,11 @@ interface UpgradeDialogProps {
 }
 
 export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }: UpgradeDialogProps) {
-  const tiers: SubscriptionTier[] = ['free', 'premium_10', 'premium_100'];
+  // If user is on Standard (premium_10), only show Plus plan
+  const showOnlyPlus = currentTier === 'premium_10' || currentTier === 'premium_3';
+  const tiers: SubscriptionTier[] = showOnlyPlus 
+    ? ['premium_100'] 
+    : ['free', 'premium_10', 'premium_100'];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -22,7 +26,9 @@ export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }
             Upgrade Your Plan
           </DialogTitle>
           <DialogDescription>
-            Track more people in your life with a premium plan
+            {showOnlyPlus 
+              ? 'Upgrade to track more people' 
+              : 'Track more people in your life with a premium plan'}
           </DialogDescription>
         </DialogHeader>
 
@@ -71,7 +77,7 @@ export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }
                 {!isCurrentTier && tier !== 'free' && (
                   <Button
                     className="w-full mt-3"
-                    variant={isSuggested ? 'default' : 'outline'}
+                    variant={isSuggested || showOnlyPlus ? 'default' : 'outline'}
                     onClick={() => {
                       // TODO: Integrate with Stripe checkout
                       window.open('https://stripe.com', '_blank');

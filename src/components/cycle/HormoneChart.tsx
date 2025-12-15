@@ -9,7 +9,50 @@ interface HormoneChartProps {
 }
 
 export function HormoneChart({ cycleInfo, cycleLength = 28 }: HormoneChartProps) {
-  const { currentDay } = cycleInfo;
+  const { currentDay, phase } = cycleInfo;
+  
+  // Custom label component for the day flag
+  const DayFlagLabel = (props: any) => {
+    const { viewBox } = props;
+    if (!viewBox) return null;
+    
+    const phaseColor = getPhaseColor(phase);
+    const x = viewBox.x || 0;
+    const y = (viewBox.y || 0) - 10;
+    
+    // Estimate text width for the day number
+    const textWidth = String(currentDay).length * 7;
+    const boxWidth = Math.max(textWidth + 12, 28);
+    const boxHeight = 20;
+    const boxX = x - boxWidth / 2;
+    const boxY = y - boxHeight;
+    
+    return (
+      <g>
+        {/* Background box */}
+        <rect
+          x={boxX}
+          y={boxY}
+          width={boxWidth}
+          height={boxHeight}
+          fill={phaseColor}
+          rx={4}
+          ry={4}
+        />
+        {/* Day number text */}
+        <text
+          x={x}
+          y={y - 4}
+          textAnchor="middle"
+          fill="#fff"
+          fontSize={12}
+          fontWeight={600}
+        >
+          {currentDay}
+        </text>
+      </g>
+    );
+  };
 
   const data = useMemo(() => {
     return Array.from({ length: cycleLength }, (_, i) => {
@@ -75,17 +118,18 @@ export function HormoneChart({ cycleInfo, cycleLength = 28 }: HormoneChartProps)
     });
   }, [cycleLength]);
 
+  // Phase ranges - matching Cycle Overview chart, adjust luteal phase to match cycle length
   const phases = [
-    { x1: 1, x2: 5, color: getPhaseColor('menstrual') },
-    { x1: 5, x2: 13, color: getPhaseColor('follicular') },
-    { x1: 13, x2: 16, color: getPhaseColor('ovulation') },
-    { x1: 16, x2: 28, color: getPhaseColor('luteal') },
+    { x1: 1, x2: 5, color: getPhaseColor('menstrual'), label: 'Menstrual' },
+    { x1: 6, x2: 13, color: getPhaseColor('follicular'), label: 'Follicular' },
+    { x1: 14, x2: 16, color: getPhaseColor('ovulation'), label: 'Ovulation' },
+    { x1: 17, x2: cycleLength, color: getPhaseColor('luteal'), label: 'Luteal' },
   ];
 
   return (
-    <div className="w-full h-64">
+    <div className="w-full h-64 relative">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+        <AreaChart data={data} margin={{ top: 30, right: 10, left: -20, bottom: 70 }}>
           <defs>
             <linearGradient id="estrogenGradient" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="hsl(10, 70%, 65%)" stopOpacity={0.5}/>
@@ -146,19 +190,94 @@ export function HormoneChart({ cycleInfo, cycleLength = 28 }: HormoneChartProps)
             stroke="hsl(215, 20%, 40%)"
             strokeWidth={1}
             strokeDasharray="4 4"
+            label={<DayFlagLabel />}
           />
         </AreaChart>
       </ResponsiveContainer>
 
-      <div className="flex justify-center gap-6 mt-3">
-        <div className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'hsl(10, 70%, 65%)' }} />
-          <span className="text-xs text-muted-foreground">Estrogen</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'hsl(260, 50%, 70%)' }} />
-          <span className="text-xs text-muted-foreground">Progesterone</span>
-        </div>
+      {/* Phase bars on X-axis - rounded rectangles matching Cycle Overview style */}
+      <div 
+        className="absolute" 
+        style={{ 
+          bottom: '30px', // Position above labels, accounting for chart bottom margin
+          left: '20px', // Match chart left margin
+          right: '10px', // Match chart right margin
+          height: '30px', // Thinner bar
+          pointerEvents: 'none'
+        }}
+      >
+        <svg 
+          className="w-full h-full" 
+          viewBox="0 0 100 30"
+          preserveAspectRatio="none"
+        >
+          {phases.map((phase, index) => {
+            const isCurrentPhase = 
+              (cycleInfo.phase === 'menstrual' && phase.label === 'Menstrual') ||
+              (cycleInfo.phase === 'follicular' && phase.label === 'Follicular') ||
+              (cycleInfo.phase === 'ovulation' && phase.label === 'Ovulation') ||
+              (cycleInfo.phase === 'luteal' && phase.label === 'Luteal');
+            
+            const startPercent = ((phase.x1 - 1) / cycleLength) * 100;
+            const widthPercent = ((phase.x2 - phase.x1 + 1) / cycleLength) * 100;
+            const height = 30; // Thinner bar
+            const radius = height / 2; // Rounded ends for smooth transitions
+            
+            return (
+              <rect
+                key={index}
+                x={startPercent}
+                y="0"
+                width={widthPercent}
+                height={height}
+                rx={radius}
+                ry={radius}
+                fill={phase.color}
+                fillOpacity={isCurrentPhase ? 1 : 0.3}
+                className="transition-opacity duration-300"
+              />
+            );
+          })}
+        </svg>
+      </div>
+
+      {/* Phase labels below the chart - aligned under each segment */}
+      <div 
+        className="absolute" 
+        style={{ 
+          bottom: '5px', // Position at bottom
+          left: '20px', // Match chart left margin
+          right: '10px', // Match chart right margin
+          height: '20px',
+        }}
+      >
+        {phases.map((phase, index) => {
+          const isCurrentPhase = 
+            (cycleInfo.phase === 'menstrual' && phase.label === 'Menstrual') ||
+            (cycleInfo.phase === 'follicular' && phase.label === 'Follicular') ||
+            (cycleInfo.phase === 'ovulation' && phase.label === 'Ovulation') ||
+            (cycleInfo.phase === 'luteal' && phase.label === 'Luteal');
+          
+          const startPercent = ((phase.x1 - 1) / cycleLength) * 100;
+          const widthPercent = ((phase.x2 - phase.x1 + 1) / cycleLength) * 100;
+          return (
+            <div
+              key={index}
+              className={`text-xs text-center absolute transition-opacity duration-300 ${
+                isCurrentPhase ? 'opacity-100' : 'opacity-60'
+              }`}
+              style={{
+                left: `${startPercent}%`,
+                width: `${widthPercent}%`,
+                color: phase.color,
+                top: '50%',
+                transform: 'translateY(-50%)',
+              }}
+            >
+              {phase.label}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

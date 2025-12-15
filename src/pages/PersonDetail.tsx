@@ -1,4 +1,5 @@
-import { useParams, Navigate } from 'react-router-dom';
+import { useState } from 'react';
+import { useParams, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useTrackedPersons } from '@/hooks/useTrackedPersons';
 import { useDailyInsights } from '@/hooks/useEducationalContent';
@@ -9,12 +10,33 @@ import { DayInsightCard } from '@/components/cycle/DayInsightCard';
 import { calculateCycleInfo, formatDate } from '@/lib/cycle-utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Trash2, Home } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 export default function PersonDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { persons, loading: personsLoading } = useTrackedPersons();
+  const { persons, loading: personsLoading, updatePerson, deletePerson } = useTrackedPersons();
   const { getInsightForDay, loading: insightsLoading } = useDailyInsights();
+  const { toast } = useToast();
+  const [isEditingLastPeriod, setIsEditingLastPeriod] = useState(false);
+  const [editedLastPeriod, setEditedLastPeriod] = useState('');
+  const [originalLastPeriod, setOriginalLastPeriod] = useState('');
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   if (authLoading) return <div className="min-h-screen bg-background" />;
   if (!user) return <Navigate to="/auth" replace />;
@@ -39,12 +61,122 @@ export default function PersonDetail() {
   const cycleInfo = calculateCycleInfo(person.last_period_date, person.cycle_length, person.period_length);
   const todayInsight = getInsightForDay(cycleInfo.currentDay);
 
+  const handleEditLastPeriod = () => {
+    const dateStr = person.last_period_date.split('T')[0]; // Get YYYY-MM-DD format
+    setEditedLastPeriod(dateStr);
+    setOriginalLastPeriod(dateStr);
+    setIsEditingLastPeriod(true);
+  };
+
+  const handleConfirmLastPeriod = async () => {
+    if (!editedLastPeriod) return;
+    
+    const { error } = await updatePerson(person.id, {
+      last_period_date: editedLastPeriod,
+    });
+    
+    if (!error) {
+      setIsEditingLastPeriod(false);
+      setEditedLastPeriod('');
+      setOriginalLastPeriod('');
+    }
+  };
+
+  const handleRevertLastPeriod = () => {
+    setEditedLastPeriod(originalLastPeriod);
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditingLastPeriod(false);
+    setEditedLastPeriod('');
+    setOriginalLastPeriod('');
+  };
+
+  const handleSetAsFrontPage = () => {
+    if (!person) return;
+    
+    // Store the front page person ID in localStorage
+    localStorage.setItem('frontPagePersonId', person.id);
+    
+    toast({
+      title: 'Front Page Updated',
+      description: `${person.name} is now set as your front page.`,
+    });
+  };
+
+  const handleDeletePerson = async () => {
+    if (!person) return;
+    
+    setIsDeleting(true);
+    const { error } = await deletePerson(person.id);
+    setIsDeleting(false);
+    
+    if (!error) {
+      // Clear front page preference if this person was set as front page
+      const frontPageId = localStorage.getItem('frontPagePersonId');
+      if (frontPageId === person.id) {
+        localStorage.removeItem('frontPagePersonId');
+      }
+      navigate('/dashboard');
+    }
+  };
+
   return (
     <AppLayout>
       <div className="p-6 max-w-4xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold">{person.name}</h1>
-          <p className="text-muted-foreground">Next period: {formatDate(cycleInfo.nextPeriodDate)}</p>
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <p className="text-muted-foreground">Next period: {formatDate(cycleInfo.nextPeriodDate)}</p>
+            {!isEditingLastPeriod ? (
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground">Last Period:</span>
+                <span className="font-medium">{formatDate(person.last_period_date)}</span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleEditLastPeriod}
+                  className="h-7 px-2 text-xs"
+                >
+                  Edit
+                </Button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-muted-foreground">Last Period:</span>
+                <Input
+                  type="date"
+                  value={editedLastPeriod}
+                  onChange={(e) => setEditedLastPeriod(e.target.value)}
+                  className="h-8 w-40"
+                />
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={handleConfirmLastPeriod}
+                  className="h-7 px-3 text-xs"
+                >
+                  Confirm
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRevertLastPeriod}
+                  className="h-7 px-3 text-xs"
+                >
+                  Revert
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleCancelEdit}
+                  className="h-7 px-3 text-xs"
+                >
+                  Cancel
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
@@ -56,8 +188,22 @@ export default function PersonDetail() {
           </Card>
 
           <Card className="glass">
-            <CardHeader><CardTitle>Hormone Levels</CardTitle></CardHeader>
-            <CardContent>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>Hormone Levels</CardTitle>
+                <div className="flex items-center gap-6">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'hsl(10, 70%, 65%)' }} />
+                    <span className="text-xs text-muted-foreground">Estrogen</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'hsl(260, 50%, 70%)' }} />
+                    <span className="text-xs text-muted-foreground">Progesterone</span>
+                  </div>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="pb-6">
               <HormoneChart cycleInfo={cycleInfo} cycleLength={person.cycle_length} />
             </CardContent>
           </Card>
@@ -73,7 +219,47 @@ export default function PersonDetail() {
             <p className="text-muted-foreground">No insights available for this day.</p>
           )}
         </div>
+
+        <div className="flex justify-end gap-2 pt-4">
+          <Button
+            onClick={handleSetAsFrontPage}
+            className="gap-2"
+            style={{ backgroundColor: 'hsl(200, 100%, 70%)', color: 'hsl(200, 100%, 20%)' }}
+          >
+            <Home className="h-4 w-4" />
+            Set as Front Page
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={() => setDeleteDialogOpen(true)}
+            className="gap-2"
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete Person
+          </Button>
+        </div>
       </div>
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent className="glass">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Person</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete {person.name}? This action cannot be undone and all tracking data will be permanently removed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeletePerson}
+              disabled={isDeleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeleting ? 'Deleting...' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 }
