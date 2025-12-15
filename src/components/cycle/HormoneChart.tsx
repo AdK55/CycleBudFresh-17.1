@@ -62,82 +62,71 @@ export function HormoneChart({ cycleInfo, cycleLength = 28 }: HormoneChartProps)
         <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
           <defs>
             <linearGradient id="estrogenGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="hsl(199, 89%, 48%)" stopOpacity={0.4}/>
-              <stop offset="95%" stopColor="hsl(199, 89%, 48%)" stopOpacity={0}/>
+              <stop offset="5%" stopColor="hsl(10, 70%, 65%)" stopOpacity={0.5}/>
+              <stop offset="95%" stopColor="hsl(10, 70%, 65%)" stopOpacity={0}/>
             </linearGradient>
             <linearGradient id="progesteroneGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="hsl(280, 60%, 55%)" stopOpacity={0.4}/>
-              <stop offset="95%" stopColor="hsl(280, 60%, 55%)" stopOpacity={0}/>
+              <stop offset="5%" stopColor="hsl(260, 50%, 70%)" stopOpacity={0.6}/>
+              <stop offset="95%" stopColor="hsl(260, 50%, 70%)" stopOpacity={0}/>
             </linearGradient>
           </defs>
 
-          {/* Phase background areas */}
-          {phases.map((phase, i) => (
-            <ReferenceArea
-              key={i}
-              x1={phase.x1}
-              x2={phase.x2}
-              fill={phase.color}
-              fillOpacity={0.1}
-            />
-          ))}
-
           <XAxis 
             dataKey="day" 
-            tick={{ fontSize: 10, fill: 'hsl(215, 20%, 55%)' }}
+            tick={false}
             tickLine={false}
             axisLine={false}
           />
           <YAxis 
-            tick={{ fontSize: 10, fill: 'hsl(215, 20%, 55%)' }}
+            tick={false}
             tickLine={false}
             axisLine={false}
             domain={[0, 100]}
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: 'hsl(222, 47%, 14%)',
+              backgroundColor: 'hsl(222, 41%, 12%)',
               border: '1px solid hsl(217, 33%, 25%)',
-              borderRadius: '8px',
+              borderRadius: '12px',
               fontSize: '12px',
             }}
             labelStyle={{ color: 'hsl(210, 40%, 98%)' }}
           />
           
           <Area
-            type="monotone"
-            dataKey="estrogen"
-            stroke="hsl(199, 89%, 48%)"
-            strokeWidth={2}
-            fill="url(#estrogenGradient)"
-            name="Estrogen"
-          />
-          <Area
-            type="monotone"
+            type="natural"
             dataKey="progesterone"
-            stroke="hsl(280, 60%, 55%)"
-            strokeWidth={2}
+            stroke="hsl(260, 50%, 70%)"
+            strokeWidth={2.5}
             fill="url(#progesteroneGradient)"
             name="Progesterone"
+          />
+          <Area
+            type="natural"
+            dataKey="estrogen"
+            stroke="hsl(10, 70%, 65%)"
+            strokeWidth={2.5}
+            fill="url(#estrogenGradient)"
+            name="Estrogen"
           />
 
           {/* Current day marker */}
           <ReferenceLine
             x={currentDay}
-            stroke="hsl(210, 40%, 98%)"
-            strokeWidth={2}
+            stroke="hsl(215, 20%, 40%)"
+            strokeWidth={1}
             strokeDasharray="4 4"
           />
         </AreaChart>
       </ResponsiveContainer>
 
-      <div className="flex justify-center gap-6 mt-2">
+      <div className="flex justify-center gap-6 mt-3">
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-primary" />
+          <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'hsl(10, 70%, 65%)' }} />
           <span className="text-xs text-muted-foreground">Estrogen</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-accent" />
+          <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'hsl(260, 50%, 70%)' }} />
           <span className="text-xs text-muted-foreground">Progesterone</span>
         </div>
       </div>
