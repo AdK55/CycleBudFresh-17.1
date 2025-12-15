@@ -1,4 +1,4 @@
-import { Home, BookOpen, FlaskConical, Calendar, Shield, HelpCircle, Settings, LogOut, UserPlus, LayoutGrid } from 'lucide-react';
+import { Home, BookOpen, FlaskConical, Calendar, Shield, HelpCircle, Settings, LogOut, UserPlus, LayoutGrid, Users } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -31,6 +31,7 @@ const educationItems = [
 
 const settingsItems = [
   { title: 'Settings', url: '/settings', icon: Settings },
+  { title: 'Admin', url: '/admin', icon: Users },
 ];
 
 export function AppSidebar() {

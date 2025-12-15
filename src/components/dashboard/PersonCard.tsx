@@ -7,18 +7,27 @@ import { useNavigate } from 'react-router-dom';
 
 interface PersonCardProps {
   person: TrackedPerson;
+  locked?: boolean;
 }
 
-export function PersonCard({ person }: PersonCardProps) {
+export function PersonCard({ person, locked = false }: PersonCardProps) {
   const navigate = useNavigate();
   const cycleInfo = calculateCycleInfo(person.last_period_date, person.cycle_length, person.period_length);
   const phaseColor = getPhaseColor(cycleInfo.phase);
 
   return (
     <Card 
-      className="glass cursor-pointer hover:border-primary/50 transition-all group"
-      onClick={() => navigate(`/person/${person.id}`)}
+      className={`glass transition-all group relative ${locked ? 'cursor-not-allowed opacity-30' : 'cursor-pointer hover:border-primary/50'}`}
+      onClick={() => !locked && navigate(`/person/${person.id}`)}
     >
+      {locked && (
+        <div className="absolute inset-0 bg-black/80 rounded-lg z-10 flex items-center justify-center pointer-events-none">
+          <div className="text-center p-4">
+            <p className="text-white font-semibold mb-2">🔒 Locked</p>
+            <p className="text-white/80 text-sm">Upgrade to view details</p>
+          </div>
+        </div>
+      )}
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg flex items-center gap-2">
@@ -46,7 +55,7 @@ export function PersonCard({ person }: PersonCardProps) {
         <div className="flex justify-between text-sm">
           <div className="flex items-center gap-1.5 text-muted-foreground">
             <Calendar className="h-4 w-4" />
-            <span>Next period in {cycleInfo.daysUntilNextPeriod} days</span>
+            <span>Next period in <span className="text-primary font-semibold">{cycleInfo.daysUntilNextPeriod}</span> days</span>
           </div>
         </div>
 

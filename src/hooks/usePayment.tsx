@@ -2,16 +2,11 @@ import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { useToast } from './use-toast';
-import { SubscriptionTier } from '@/lib/cycle-utils';
-import { isStripeConfigured } from '@/lib/env';
+import { SubscriptionTier, SUBSCRIPTION_TIERS } from '@/lib/cycle-utils';
+import { getPayPalConfig } from '@/lib/paypal-config';
 
 /**
- * Payment hook for handling subscriptions
- * 
- * For Web Apps: Uses Stripe Checkout (industry standard)
- * For Mobile Apps: Should use native in-app purchases:
- *   - iOS: StoreKit 2 (Apple App Store)
- *   - Android: Google Play Billing Library
+ * Payment hook for handling subscriptions via PayPal
  */
 export function usePayment() {
   const [loading, setLoading] = useState(false);
@@ -19,10 +14,11 @@ export function usePayment() {
   const { toast } = useToast();
 
   /**
-   * Create Stripe Checkout session and redirect to payment
-   * This follows Stripe's best practices for secure payment processing
+   * Create PayPal Checkout and redirect to PayPal
+   * This creates a PayPal payment link and redirects the user
+   * Supports both Standard (premium_10) and Plus (premium_100) tiers
    */
-  const createCheckoutSession = async (tier: SubscriptionTier) => {
+  const createPayPalCheckout = async (tier: SubscriptionTier) => {
     if (!user) {
       toast({
         variant: 'destructive',
@@ -32,11 +28,12 @@ export function usePayment() {
       return;
     }
 
-    if (!isStripeConfigured()) {
+    // Validate tier
+    if (tier !== 'premium_10' && tier !== 'premium_100') {
       toast({
         variant: 'destructive',
-        title: 'Payment not configured',
-        description: 'Stripe payment processing is not configured. Please contact support or configure VITE_STRIPE_PUBLISHABLE_KEY.',
+        title: 'Invalid subscription tier',
+        description: 'Please select a valid subscription plan.',
       });
       return;
     }
@@ -44,105 +41,151 @@ export function usePayment() {
     setLoading(true);
 
     try {
-      // Get Supabase URL for Edge Functions
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      const session = await supabase.auth.getSession();
+      const tierInfo = SUBSCRIPTION_TIERS[tier];
+      const price = tierInfo.price;
       
-      if (!session.data.session) {
-        throw new Error('Not authenticated');
+      if (!price || price <= 0) {
+        throw new Error('Invalid subscription price');
       }
-
-      // Call Supabase Edge Function to create Stripe Checkout session
-      // Replace 'create-checkout-session' with your actual Edge Function name
-      const response = await fetch(`${supabaseUrl}/functions/v1/create-checkout-session`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.data.session.access_token}`,
-        },
-        body: JSON.stringify({
-          tier,
-          userId: user.id,
-          successUrl: `${window.location.origin}/payment?payment=success&session_id={CHECKOUT_SESSION_ID}`,
-          cancelUrl: `${window.location.origin}/payment?payment=canceled`,
-        }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({ message: 'Failed to create checkout session' }));
-        throw new Error(error.message || 'Failed to create checkout session');
+      
+      // Store tier and user info for verification after payment
+      sessionStorage.setItem('pending_tier', tier);
+      sessionStorage.setItem('pending_user_id', user.id);
+      sessionStorage.setItem('pending_price', price.toString());
+      sessionStorage.setItem('pending_timestamp', new Date().toISOString());
+      
+      // Check if PayPal Client ID is configured
+      const paypalConfig = getPayPalConfig();
+      
+      if (paypalConfig) {
+        // Use PayPal SDK - redirect to payment page which will show PayPal buttons
+        // The PaymentPage component will handle PayPal SDK integration
+        window.location.href = `/payment?tier=${tier}`;
+        return;
       }
-
-      const { url, sessionId } = await response.json();
-
-      if (!url) {
-        throw new Error('No checkout URL returned');
+      
+      // Fallback: Use PayPal.me if Client ID not configured
+      const paypalEmail = import.meta.env.VITE_PAYPAL_EMAIL;
+      
+      if (!paypalEmail || paypalEmail === 'your-paypal@email.com') {
+        toast({
+          variant: 'destructive',
+          title: 'Payment Configuration Error',
+          description: 'PayPal is not configured. Please set VITE_PAYPAL_CLIENT_ID in your environment variables.',
+        });
+        setLoading(false);
+        return;
       }
-
-      // Store session ID for verification after redirect
-      if (sessionId) {
-        sessionStorage.setItem('stripe_session_id', sessionId);
-      }
-
-      // Redirect to Stripe Checkout
-      window.location.href = url;
+      
+      // Use PayPal.me as fallback (extract username from email if needed)
+      // PayPal.me format: https://www.paypal.com/paypalme/{username}/{amount}
+      const paypalUsername = paypalEmail.split('@')[0]; // Extract username from email
+      const paypalUrl = `https://www.paypal.com/paypalme/${paypalUsername}/${price}USD`;
+      
+      window.location.href = paypalUrl;
+      
+      // Note: setLoading(false) is not called here because we're redirecting
+      // The loading state will reset when the component unmounts
+      
     } catch (error) {
-      console.error('Error creating checkout session:', error);
+      console.error('Error creating PayPal checkout:', error);
       toast({
         variant: 'destructive',
-        title: 'Payment error',
-        description: error instanceof Error ? error.message : 'Failed to start checkout. Please try again.',
+        title: 'Payment Error',
+        description: error instanceof Error ? error.message : 'Failed to start PayPal checkout. Please try again.',
       });
       setLoading(false);
     }
   };
 
   /**
-   * Verify checkout session after Stripe redirect
+   * Verify PayPal payment after redirect
    * This should be called on the success page
+   * Handles both PayPal.me links and PayPal API payments
    */
-  const verifyCheckoutSession = async (sessionId: string) => {
+  const verifyPayPalPayment = async (paymentId: string, payerId: string) => {
+    setLoading(true);
+    
     try {
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
       const session = await supabase.auth.getSession();
       
       if (!session.data.session) {
         throw new Error('Not authenticated');
       }
 
-      // Call Supabase Edge Function to verify checkout session
-      // Replace 'verify-checkout-session' with your actual Edge Function name
-      const response = await fetch(`${supabaseUrl}/functions/v1/verify-checkout-session?session_id=${sessionId}`, {
-        headers: {
-          'Authorization': `Bearer ${session.data.session.access_token}`,
-        },
+      const pendingTier = sessionStorage.getItem('pending_tier') as SubscriptionTier;
+      const pendingUserId = sessionStorage.getItem('pending_user_id');
+      
+      // Validate tier
+      if (!pendingTier || (pendingTier !== 'premium_10' && pendingTier !== 'premium_100')) {
+        throw new Error('Invalid subscription tier');
+      }
+
+      // Validate user ID matches
+      if (!pendingUserId || pendingUserId !== user?.id) {
+        throw new Error('User ID mismatch. Please try again.');
+      }
+
+      // For production, you should verify the payment with PayPal's API here
+      // Example: Call PayPal API to verify paymentId and amount
+      // For now, we'll update the subscription based on sessionStorage data
+      
+      // Update user profile with new subscription tier
+      // This properly handles Plus tier (premium_100) subscriptions
+      const paypalInfo = paymentId !== 'manual' 
+        ? `paypal_${paymentId}${payerId ? `_${payerId}` : ''}` 
+        : `paypal_manual_${Date.now()}`;
+      
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ 
+          subscription_tier: pendingTier, // 'premium_10' or 'premium_100'
+          // Store PayPal transaction info in stripe_customer_id field (repurpose it)
+          // Format: 'paypal_{paymentId}_{payerId}' for proper tracking
+          stripe_customer_id: paypalInfo,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('user_id', pendingUserId)
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Database update error:', error);
+        // Check if it's a constraint violation (wrong tier values)
+        if (error.message.includes('check') || error.message.includes('constraint')) {
+          throw new Error(`Database constraint error: The subscription tier '${pendingTier}' may not be allowed. Please run the database migration to update tier constraints.`);
+        }
+        throw new Error(`Failed to update subscription: ${error.message}`);
+      }
+
+      // Verify the update was successful
+      if (!data || data.subscription_tier !== pendingTier) {
+        throw new Error('Subscription update verification failed');
+      }
+
+      // Refresh user profile to get updated subscription
+      await refreshProfile();
+      
+      // Clear stored data
+      sessionStorage.removeItem('pending_tier');
+      sessionStorage.removeItem('pending_user_id');
+      
+      // Show success message with tier info
+      const tierInfo = SUBSCRIPTION_TIERS[pendingTier];
+      toast({
+        title: 'Subscription Activated!',
+        description: `Your ${tierInfo.name} plan has been successfully activated. You can now track up to ${tierInfo.limit} people.`,
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to verify session');
-      }
-
-      const data = await response.json();
       
-      // Update user profile with new subscription
-      if (data.subscription_tier) {
-        await refreshProfile();
-        toast({
-          title: 'Subscription activated!',
-          description: 'Your subscription has been successfully activated.',
-        });
-      }
-
-      // Clear stored session ID
-      sessionStorage.removeItem('stripe_session_id');
-      
-      return data;
+      setLoading(false);
+      return { success: true, tier: pendingTier, data };
     } catch (error) {
-      console.error('Error verifying checkout session:', error);
+      console.error('Error verifying PayPal payment:', error);
+      setLoading(false);
       toast({
         variant: 'destructive',
-        title: 'Verification error',
-        description: 'Failed to verify payment. Please contact support if you were charged.',
+        title: 'Verification Error',
+        description: error instanceof Error ? error.message : 'Failed to verify payment. Please contact support if you were charged.',
       });
       throw error;
     }
@@ -150,7 +193,7 @@ export function usePayment() {
 
   /**
    * Cancel subscription
-   * This should cancel the Stripe subscription and update the user's tier
+   * This updates the user's tier back to free
    */
   const cancelSubscription = async () => {
     if (!user) return;
@@ -158,28 +201,20 @@ export function usePayment() {
     setLoading(true);
 
     try {
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
       const session = await supabase.auth.getSession();
       
       if (!session.data.session) {
         throw new Error('Not authenticated');
       }
 
-      // Call Supabase Edge Function to cancel subscription
-      // Replace 'cancel-subscription' with your actual Edge Function name
-      const response = await fetch(`${supabaseUrl}/functions/v1/cancel-subscription`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.data.session.access_token}`,
-        },
-        body: JSON.stringify({
-          userId: user.id,
-        }),
-      });
+      // Update user profile to free tier
+      const { error } = await supabase
+        .from('profiles')
+        .update({ subscription_tier: 'free' })
+        .eq('user_id', user.id);
 
-      if (!response.ok) {
-        throw new Error('Failed to cancel subscription');
+      if (error) {
+        throw error;
       }
 
       await refreshProfile();
@@ -200,9 +235,114 @@ export function usePayment() {
     }
   };
 
+  /**
+   * Manually verify PayPal payment (for PayPal.me links that don't redirect back)
+   * This allows users to manually confirm payment after completing PayPal.me transaction
+   */
+  const manualVerifyPayment = async () => {
+    if (!user) {
+      toast({
+        variant: 'destructive',
+        title: 'Authentication required',
+        description: 'Please sign in to verify payment.',
+      });
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const pendingTier = sessionStorage.getItem('pending_tier') as SubscriptionTier;
+      const pendingUserId = sessionStorage.getItem('pending_user_id');
+      const pendingPrice = sessionStorage.getItem('pending_price');
+      const pendingTimestamp = sessionStorage.getItem('pending_timestamp');
+
+      if (!pendingTier || !pendingUserId) {
+        throw new Error('No pending payment found. Please complete the payment process again.');
+      }
+
+      // Validate tier (especially for Plus tier - premium_100)
+      if (pendingTier !== 'premium_10' && pendingTier !== 'premium_100') {
+        throw new Error('Invalid subscription tier. Please select Standard or Plus plan.');
+      }
+
+      // Special validation for Plus tier (premium_100)
+      if (pendingTier === 'premium_100') {
+        const tierInfo = SUBSCRIPTION_TIERS.premium_100;
+        if (!tierInfo) {
+          throw new Error('Plus tier information not found. Please contact support.');
+        }
+        if (tierInfo.price !== 5) {
+          console.warn('Plus tier validation: Expected price $5, but tier info shows different price');
+        }
+        // Verify Plus tier allows 100 people
+        if (tierInfo.limit !== 100) {
+          console.warn('Plus tier validation: Expected limit 100, but tier info shows different limit');
+        }
+      }
+
+      // Check if payment is recent (within 1 hour)
+      if (pendingTimestamp) {
+        const paymentTime = new Date(pendingTimestamp);
+        const now = new Date();
+        const hoursDiff = (now.getTime() - paymentTime.getTime()) / (1000 * 60 * 60);
+        
+        if (hoursDiff > 1) {
+          throw new Error('Payment verification expired. Please start a new payment.');
+        }
+      }
+
+      // Update subscription
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ 
+          subscription_tier: pendingTier,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('user_id', pendingUserId)
+        .select()
+        .single();
+
+      if (error) {
+        throw new Error(`Failed to update subscription: ${error.message}`);
+      }
+
+      if (!data || data.subscription_tier !== pendingTier) {
+        throw new Error('Subscription update verification failed');
+      }
+
+      await refreshProfile();
+      
+      // Clear stored data
+      sessionStorage.removeItem('pending_tier');
+      sessionStorage.removeItem('pending_user_id');
+      sessionStorage.removeItem('pending_price');
+      sessionStorage.removeItem('pending_timestamp');
+      
+      const tierInfo = SUBSCRIPTION_TIERS[pendingTier];
+      toast({
+        title: 'Payment Verified!',
+        description: `Your ${tierInfo.name} plan has been activated. You can now track up to ${tierInfo.limit} people.`,
+      });
+      
+      setLoading(false);
+      return { success: true, tier: pendingTier };
+    } catch (error) {
+      console.error('Error manually verifying payment:', error);
+      setLoading(false);
+      toast({
+        variant: 'destructive',
+        title: 'Verification Error',
+        description: error instanceof Error ? error.message : 'Failed to verify payment.',
+      });
+      throw error;
+    }
+  };
+
   return {
-    createCheckoutSession,
-    verifyCheckoutSession,
+    createPayPalCheckout,
+    verifyPayPalPayment,
+    manualVerifyPayment,
     cancelSubscription,
     loading,
   };

@@ -10,6 +10,8 @@ const REQUIRED_ENV_VARS = [
 
 const OPTIONAL_ENV_VARS = [
   'VITE_STRIPE_PUBLISHABLE_KEY', // Optional - payment features will be disabled if not set
+  'VITE_PAYPAL_CLIENT_ID', // PayPal Client ID for Business API integration
+  'VITE_PAYPAL_EMAIL', // PayPal email for PayPal.me links (fallback)
   'VITE_SENTRY_DSN',
   'VITE_PLAUSIBLE_DOMAIN',
   'VITE_GA_MEASUREMENT_ID',
@@ -80,5 +82,22 @@ export function getEnvWithDefault(key: string, defaultValue: string): string {
 export function isStripeConfigured(): boolean {
   const stripeKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
   return !!(stripeKey && stripeKey.trim() !== '' && !stripeKey.includes('your_') && !stripeKey.includes('REPLACE'));
+}
+
+/**
+ * Checks if PayPal Business API is configured (Client ID is set)
+ * @returns True if PayPal Client ID is set and not a placeholder
+ */
+export function isPayPalConfigured(): boolean {
+  const clientId = import.meta.env.VITE_PAYPAL_CLIENT_ID;
+  return !!(clientId && clientId.trim() !== '' && !clientId.includes('your_') && !clientId.includes('REPLACE'));
+}
+
+/**
+ * Gets PayPal Client ID from environment
+ * @returns PayPal Client ID or empty string
+ */
+export function getPayPalClientId(): string {
+  return import.meta.env.VITE_PAYPAL_CLIENT_ID || '';
 }
 

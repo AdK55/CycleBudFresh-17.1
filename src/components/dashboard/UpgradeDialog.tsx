@@ -1,9 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { SUBSCRIPTION_TIERS, SubscriptionTier } from '@/lib/cycle-utils';
-import { isStripeConfigured } from '@/lib/env';
-import { Check, Sparkles, AlertCircle } from 'lucide-react';
+import { Check, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 interface UpgradeDialogProps {
@@ -15,7 +13,6 @@ interface UpgradeDialogProps {
 
 export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }: UpgradeDialogProps) {
   const navigate = useNavigate();
-  const stripeConfigured = isStripeConfigured();
   
   // If user is on Standard (premium_10), only show Plus plan
   const showOnlyPlus = currentTier === 'premium_10' || currentTier === 'premium_3';
@@ -24,9 +21,6 @@ export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }
     : ['free', 'premium_10', 'premium_100'];
 
   const handleUpgrade = (tier: SubscriptionTier) => {
-    if (!stripeConfigured) {
-      return; // Button will be disabled, but just in case
-    }
     onOpenChange(false);
     navigate(`/payment?tier=${tier}`);
   };
@@ -45,16 +39,6 @@ export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }
               : 'Track more people in your life with a premium plan'}
           </DialogDescription>
         </DialogHeader>
-
-        {!stripeConfigured && (
-          <Alert className="mt-4">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>
-              Payment processing is not configured. Upgrade features are currently unavailable.
-              Please configure Stripe to enable subscription upgrades.
-            </AlertDescription>
-          </Alert>
-        )}
 
         <div className="space-y-3 mt-4">
           {tiers.map((tier) => {
@@ -103,10 +87,9 @@ export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }
                     className="w-full mt-3"
                     variant={isSuggested || showOnlyPlus ? 'default' : 'outline'}
                     onClick={() => handleUpgrade(tier)}
-                    disabled={!stripeConfigured}
                   >
                     <Check className="h-4 w-4 mr-2" />
-                    {stripeConfigured ? `Upgrade to ${info.name}` : 'Payment Not Configured'}
+                    Upgrade to {info.name}
                   </Button>
                 )}
               </div>
@@ -115,7 +98,7 @@ export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }
         </div>
 
         <p className="text-xs text-center text-muted-foreground mt-4">
-          Secure payments powered by Stripe
+          Secure payments powered by PayPal
         </p>
       </DialogContent>
     </Dialog>

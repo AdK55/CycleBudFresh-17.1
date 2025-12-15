@@ -18,30 +18,31 @@ export default function Dashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, profile, loading: authLoading } = useAuth();
   const { persons, loading: personsLoading, addPerson } = useTrackedPersons();
-  const { verifyCheckoutSession } = usePayment();
+  const { verifyPayPalPayment } = usePayment();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [name, setName] = useState('');
   const [lastPeriodDate, setLastPeriodDate] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Handle Stripe checkout return
+  // Handle PayPal checkout return
   useEffect(() => {
-    const sessionId = searchParams.get('session_id');
-    const canceled = searchParams.get('canceled');
+    const paymentStatus = searchParams.get('payment');
+    const paymentId = searchParams.get('paymentId');
+    const payerId = searchParams.get('PayerID');
 
-    if (sessionId) {
-      // Verify the checkout session
-      verifyCheckoutSession(sessionId).then(() => {
+    if (paymentStatus === 'success' && paymentId && payerId) {
+      // Verify the PayPal payment
+      verifyPayPalPayment(paymentId, payerId).then(() => {
         // Remove query params after verification
         setSearchParams({});
       }).catch(() => {
         setSearchParams({});
       });
-    } else if (canceled) {
+    } else if (paymentStatus === 'canceled') {
       // User canceled checkout
       setSearchParams({});
     }
-  }, [searchParams, verifyCheckoutSession, setSearchParams]);
+  }, [searchParams, verifyPayPalPayment, setSearchParams]);
 
   if (authLoading) return <div className="min-h-screen bg-background" />;
   if (!user) return <Navigate to="/auth" replace />;
@@ -99,16 +100,26 @@ export default function Dashboard() {
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 mt-6">
-              {persons.map((person) => (
-                <PersonCard key={person.id} person={person} />
-              ))}
+              {persons.map((person, index) => {
+                // Determine if this person should be locked based on subscription tier
+                // Free tier: limit 1, Standard: limit 10, Plus: limit 100
+                const isLocked = index >= limit;
+                
+                return (
+                  <PersonCard 
+                    key={person.id} 
+                    person={person} 
+                    locked={isLocked}
+                  />
+                );
+              })}
             </div>
           )}
         </div>
 
         <div className="space-y-4 mt-6">
           {/* Centered Add Person Form */}
-          <div className="flex justify-center">
+            <div className="flex justify-center">
             <Card className="glass w-full max-w-2xl">
               <CardContent className="p-6">
                 <form onSubmit={handleAddPerson} className="flex items-end gap-4 flex-wrap">
@@ -151,15 +162,33 @@ export default function Dashboard() {
             </Card>
           </div>
 
-          {!canAddMore && nextTier && (
+          {!canAddMore && (
             <div className="p-4 rounded-xl bg-primary/10 border border-primary/30 flex items-center justify-between">
               <div>
-                <p className="font-medium">You've reached your limit of {limit} {limit === 1 ? 'person' : 'people'}</p>
-                <p className="text-sm text-muted-foreground">
-                  Upgrade to {SUBSCRIPTION_TIERS[nextTier].name} for ${SUBSCRIPTION_TIERS[nextTier].price}/mo to track {SUBSCRIPTION_TIERS[nextTier].description}
-                </p>
+                {persons.length > 10 ? (
+                  <>
+                    <p className="font-medium">You've reached your limit of 10 persons</p>
+                    <p className="text-sm text-muted-foreground">
+                      Upgrade to Plus for ${SUBSCRIPTION_TIERS.premium_100.price}/mo to track {SUBSCRIPTION_TIERS.premium_100.description}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-medium">You've reached your limit of {limit} {limit === 1 ? 'person' : 'people'}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {nextTier && `Upgrade to ${SUBSCRIPTION_TIERS[nextTier].name} for $${SUBSCRIPTION_TIERS[nextTier].price}/mo to track ${SUBSCRIPTION_TIERS[nextTier].description}`}
+                    </p>
+                  </>
+                )}
               </div>
-              <Button onClick={() => setUpgradeOpen(true)} className="gap-2">
+              <Button 
+                onClick={() => {
+                  // If more than 10 people, suggest Plus tier, otherwise use nextTier
+                  const suggestedTier = persons.length > 10 ? 'premium_100' : (nextTier || 'premium_10');
+                  setUpgradeOpen(true);
+                }} 
+                className="gap-2"
+              >
                 <Sparkles className="h-4 w-4" />
                 Upgrade
               </Button>
@@ -171,7 +200,7 @@ export default function Dashboard() {
           open={upgradeOpen}
           onOpenChange={setUpgradeOpen}
           currentTier={currentTier}
-          suggestedTier={nextTier || 'premium_10'}
+          suggestedTier={persons.length > 10 ? 'premium_100' : (nextTier || 'premium_10')}
         />
       </div>
     </AppLayout>

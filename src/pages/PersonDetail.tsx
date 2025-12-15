@@ -7,7 +7,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { CycleArc } from '@/components/cycle/CycleArc';
 import { HormoneChart } from '@/components/cycle/HormoneChart';
 import { DayInsightCard } from '@/components/cycle/DayInsightCard';
-import { calculateCycleInfo, formatDate } from '@/lib/cycle-utils';
+import { calculateCycleInfo, formatDate, getSubscriptionLimit } from '@/lib/cycle-utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
@@ -37,7 +37,7 @@ import { Label } from '@/components/ui/label';
 export default function PersonDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const { persons, loading: personsLoading, updatePerson, deletePerson } = useTrackedPersons();
   const { getInsightForDay, loading: insightsLoading } = useDailyInsights();
   const { toast } = useToast();
@@ -47,8 +47,8 @@ export default function PersonDetail() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [editedPeriodLength, setEditedPeriodLength] = useState(5);
-  const [editedCycleLength, setEditedCycleLength] = useState(28);
+  const [editedPeriodLength, setEditedPeriodLength] = useState<string>('5');
+  const [editedCycleLength, setEditedCycleLength] = useState<string>('28');
   const [editedLastPeriodDate, setEditedLastPeriodDate] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -69,6 +69,21 @@ export default function PersonDetail() {
   }
 
   if (!person) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  // Check if user has access to this person based on subscription tier
+  const currentTier = profile?.subscription_tier || 'free';
+  const limit = getSubscriptionLimit(currentTier);
+  const personIndex = persons.findIndex(p => p.id === id);
+  
+  // If person is beyond the subscription limit, redirect to dashboard
+  if (personIndex >= limit) {
+    toast({
+      variant: 'destructive',
+      title: 'Access Restricted',
+      description: 'This person is locked. Please upgrade your subscription to view details.',
+    });
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -139,19 +154,41 @@ export default function PersonDetail() {
     if (!person) return;
     const dateStr = person.last_period_date.split('T')[0]; // Get YYYY-MM-DD format
     setEditedLastPeriodDate(dateStr);
-    setEditedPeriodLength(person.period_length);
-    setEditedCycleLength(person.cycle_length);
+    setEditedPeriodLength(person.period_length.toString());
+    setEditedCycleLength(person.cycle_length.toString());
     setEditDialogOpen(true);
   };
 
   const handleSaveEdit = async () => {
     if (!person) return;
     
+    const periodLengthNum = parseInt(editedPeriodLength) || 5;
+    const cycleLengthNum = parseInt(editedCycleLength) || 28;
+    
+    // Validate values
+    if (periodLengthNum < 1 || periodLengthNum > 14) {
+      toast({
+        variant: 'destructive',
+        title: 'Invalid Period Length',
+        description: 'Period length must be between 1 and 14 days.',
+      });
+      return;
+    }
+    
+    if (cycleLengthNum < 21 || cycleLengthNum > 35) {
+      toast({
+        variant: 'destructive',
+        title: 'Invalid Cycle Length',
+        description: 'Cycle length must be between 21 and 35 days.',
+      });
+      return;
+    }
+    
     setIsSaving(true);
     const { error } = await updatePerson(person.id, {
       last_period_date: editedLastPeriodDate,
-      period_length: editedPeriodLength,
-      cycle_length: editedCycleLength,
+      period_length: periodLengthNum,
+      cycle_length: cycleLengthNum,
     });
     setIsSaving(false);
     
@@ -331,7 +368,7 @@ export default function PersonDetail() {
                 min="21"
                 max="35"
                 value={editedCycleLength}
-                onChange={(e) => setEditedCycleLength(parseInt(e.target.value) || 28)}
+                onChange={(e) => setEditedCycleLength(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
                 The average number of days in a complete cycle (21-35 days). Normal average is 28 days.
@@ -345,7 +382,7 @@ export default function PersonDetail() {
                 min="1"
                 max="14"
                 value={editedPeriodLength}
-                onChange={(e) => setEditedPeriodLength(parseInt(e.target.value) || 5)}
+                onChange={(e) => setEditedPeriodLength(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
                 The average number of days your period typically lasts (1-14 days). Normal average is 5 days.
@@ -365,10 +402,12 @@ export default function PersonDetail() {
               disabled={
                 isSaving || 
                 !editedLastPeriodDate || 
-                editedCycleLength < 21 || 
-                editedCycleLength > 35 ||
-                editedPeriodLength < 1 || 
-                editedPeriodLength > 14
+                !editedCycleLength || 
+                !editedPeriodLength ||
+                parseInt(editedCycleLength) < 21 || 
+                parseInt(editedCycleLength) > 35 ||
+                parseInt(editedPeriodLength) < 1 || 
+                parseInt(editedPeriodLength) > 14
               }
               style={{ backgroundColor: 'hsl(45, 100%, 50%)', color: 'hsl(45, 100%, 15%)' }}
             >

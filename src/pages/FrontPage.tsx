@@ -1,10 +1,11 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useTrackedPersons } from '@/hooks/useTrackedPersons';
+import { getSubscriptionLimit } from '@/lib/cycle-utils';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function FrontPage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const { persons, loading: personsLoading } = useTrackedPersons();
 
   if (authLoading || personsLoading) {
@@ -21,19 +22,37 @@ export default function FrontPage() {
 
   // If there are persons, check for front page preference first
   if (persons.length > 0) {
+    const currentTier = profile?.subscription_tier || 'free';
+    const limit = getSubscriptionLimit(currentTier);
+    
     const frontPagePersonId = localStorage.getItem('frontPagePersonId');
     const frontPagePerson = frontPagePersonId 
       ? persons.find(p => p.id === frontPagePersonId)
       : null;
     
-    // If stored front page person doesn't exist, clear the preference
-    if (frontPagePersonId && !frontPagePerson) {
-      localStorage.removeItem('frontPagePersonId');
+    // If stored front page person doesn't exist or is locked, clear the preference
+    if (frontPagePersonId) {
+      if (!frontPagePerson) {
+        localStorage.removeItem('frontPagePersonId');
+      } else {
+        const personIndex = persons.findIndex(p => p.id === frontPagePersonId);
+        if (personIndex >= limit) {
+          // Front page person is locked, clear preference
+          localStorage.removeItem('frontPagePersonId');
+        }
+      }
     }
     
-    // Use front page person if found, otherwise use first person
-    const personToShow = frontPagePerson || persons[0];
-    return <Navigate to={`/person/${personToShow.id}`} replace />;
+    // Find first unlocked person
+    const unlockedPerson = persons.find((_, index) => index < limit);
+    
+    if (unlockedPerson) {
+      // Use front page person if it exists and is unlocked, otherwise use first unlocked person
+      const personToShow = (frontPagePerson && persons.findIndex(p => p.id === frontPagePersonId) < limit) 
+        ? frontPagePerson 
+        : unlockedPerson;
+      return <Navigate to={`/person/${personToShow.id}`} replace />;
+    }
   }
 
   // Otherwise, redirect to dashboard to add first person

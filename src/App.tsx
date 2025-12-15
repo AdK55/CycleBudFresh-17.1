@@ -13,7 +13,8 @@ import FrontPage from "./pages/FrontPage";
 import Dashboard from "./pages/Dashboard";
 import PersonDetail from "./pages/PersonDetail";
 import Settings from "./pages/Settings";
-import PaymentPage from "./pages/PaymentPage";
+import Admin from "./pages/Admin";
+import PaymentPageNew from "./pages/PaymentPageNew";
 import Cycle101 from "./pages/education/Cycle101";
 import Hormones from "./pages/education/Hormones";
 import LifeStages from "./pages/education/LifeStages";
@@ -40,7 +41,8 @@ const App = () => (
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/person/:id" element={<PersonDetail />} />
                   <Route path="/settings" element={<Settings />} />
-                  <Route path="/payment" element={<PaymentPage />} />
+                  <Route path="/admin" element={<Admin />} />
+                      <Route path="/payment" element={<PaymentPageNew />} />
                   <Route path="/education/cycle-101" element={<Cycle101 />} />
                   <Route path="/education/hormones" element={<Hormones />} />
                   <Route path="/education/life-stages" element={<LifeStages />} />

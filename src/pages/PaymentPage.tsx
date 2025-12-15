@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -6,22 +6,22 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { usePayment } from '@/hooks/usePayment';
 import { SUBSCRIPTION_TIERS, SubscriptionTier } from '@/lib/cycle-utils';
-import { isStripeConfigured } from '@/lib/env';
 import { Navigate } from 'react-router-dom';
-import { ArrowLeft, CreditCard, Lock, Check, AlertCircle, Loader2 } from 'lucide-react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { ArrowLeft, Lock, Check, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { loadPayPalSDK, getPayPalConfig } from '@/lib/paypal-config';
 
 export default function PaymentPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { verifyCheckoutSession } = usePayment();
+  const { verifyPayPalPayment, manualVerifyPayment, createPayPalCheckout, loading: paymentLoading } = usePayment();
   const [selectedTier, setSelectedTier] = useState<SubscriptionTier | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<'card' | 'paypal' | 'apple' | 'google'>('card');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-  const { createCheckoutSession, loading: paymentLoading } = usePayment();
+  const [showManualVerify, setShowManualVerify] = useState(false);
+  const [paypalButtonsReady, setPaypalButtonsReady] = useState(false);
+  const paypalButtonContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const tier = searchParams.get('tier') as SubscriptionTier;
@@ -32,26 +32,126 @@ export default function PaymentPage() {
     }
   }, [searchParams, navigate]);
 
+  // Load PayPal SDK and create buttons
   useEffect(() => {
-    // Check for successful payment return
+    if (!selectedTier || !paypalButtonContainerRef.current) return;
+
+    const initializePayPal = async () => {
+      try {
+        const config = getPayPalConfig();
+        if (!config) {
+          // PayPal SDK not available, will use fallback button
+          return;
+        }
+
+        await loadPayPalSDK();
+        
+        if (!window.paypal || !paypalButtonContainerRef.current) return;
+
+        const tierInfo = SUBSCRIPTION_TIERS[selectedTier];
+        const returnUrl = `${window.location.origin}/payment?payment=success&tier=${selectedTier}`;
+        const cancelUrl = `${window.location.origin}/payment?payment=canceled&tier=${selectedTier}`;
+
+        // Clear any existing buttons
+        paypalButtonContainerRef.current.innerHTML = '';
+
+        window.paypal.Buttons({
+          style: {
+            layout: 'vertical',
+            color: 'blue',
+            shape: 'rect',
+            label: 'paypal'
+          },
+          createOrder: async (data: any, actions: any) => {
+            return actions.order.create({
+              purchase_units: [{
+                amount: {
+                  value: tierInfo.price.toString(),
+                  currency_code: 'USD'
+                },
+                description: `${tierInfo.name} Plan - ${tierInfo.description}`
+              }],
+              application_context: {
+                brand_name: 'Cycle Companion',
+                landing_page: 'BILLING',
+                user_action: 'PAY_NOW',
+                return_url: returnUrl,
+                cancel_url: cancelUrl
+              }
+            });
+          },
+          onApprove: async (data: any, actions: any) => {
+            try {
+              const order = await actions.order.capture();
+              
+              // Verify payment and update subscription
+              const paymentId = order.id;
+              const payerId = order.payer?.payer_id || '';
+              
+              await verifyPayPalPayment(paymentId, payerId);
+              setSuccess(true);
+              setTimeout(() => {
+                navigate('/dashboard');
+              }, 2000);
+            } catch (err: any) {
+              setError(err.message || 'Failed to process payment');
+            }
+          },
+          onError: (err: any) => {
+            setError(err.message || 'PayPal checkout error occurred');
+          },
+          onCancel: () => {
+            setError('Payment was canceled. You can try again when ready.');
+          }
+        }).render(paypalButtonContainerRef.current);
+
+        setPaypalButtonsReady(true);
+      } catch (err: any) {
+        console.error('Error initializing PayPal:', err);
+        // Fallback to manual button if SDK fails
+      }
+    };
+
+    initializePayPal();
+  }, [selectedTier, navigate, verifyPayPalPayment]);
+
+  useEffect(() => {
+    // Check for successful payment return from PayPal
     const paymentStatus = searchParams.get('payment');
-    const sessionId = searchParams.get('session_id');
+    const paymentId = searchParams.get('paymentId') || searchParams.get('tx');
+    const payerId = searchParams.get('PayerID') || searchParams.get('payer_id');
+    const tier = searchParams.get('tier') as SubscriptionTier;
     
-    if (paymentStatus === 'success' && sessionId) {
-      verifyCheckoutSession(sessionId).then(() => {
-        setSuccess(true);
-        setTimeout(() => {
-          navigate('/dashboard');
-        }, 2000);
-      }).catch((err) => {
-        setError(err.message);
-      });
+    if (paymentStatus === 'success' && tier && (tier === 'premium_10' || tier === 'premium_100')) {
+      // Verify PayPal payment and update subscription
+      if (paymentId) {
+        verifyPayPalPayment(paymentId, payerId || '')
+          .then(() => {
+            setSuccess(true);
+            setTimeout(() => {
+              navigate('/dashboard');
+            }, 2000);
+          })
+          .catch((err: any) => {
+            setError(err.message || 'Failed to verify payment. Please contact support if you were charged.');
+          });
+      } else {
+        // For PayPal.me links, check if we have pending payment in sessionStorage
+        const pendingTier = sessionStorage.getItem('pending_tier');
+        if (pendingTier === tier) {
+          setShowManualVerify(true);
+        } else {
+          setError('No pending payment found. Please complete the payment process.');
+        }
+      }
     } else if (paymentStatus === 'canceled') {
       setError('Payment was canceled. You can try again when ready.');
       // Clear the canceled param
-      navigate('/payment?tier=' + selectedTier, { replace: true });
+      if (selectedTier) {
+        navigate(`/payment?tier=${selectedTier}`, { replace: true });
+      }
     }
-  }, [searchParams, verifyCheckoutSession, navigate, selectedTier]);
+  }, [searchParams, navigate, selectedTier, verifyPayPalPayment]);
 
   if (authLoading) {
     return (
@@ -71,8 +171,6 @@ export default function PaymentPage() {
     return <Navigate to="/dashboard" replace />;
   }
 
-  // Check if Stripe is configured
-  const stripeConfigured = isStripeConfigured();
 
   if (success) {
     return (
@@ -152,175 +250,125 @@ export default function PaymentPage() {
               </CardContent>
             </Card>
 
-            {/* Payment Methods */}
+            {/* PayPal Payment */}
             <Card className="glass">
               <CardHeader>
                 <CardTitle>Payment Method</CardTitle>
-                <CardDescription>Choose how you'd like to pay</CardDescription>
+                <CardDescription>Pay securely with PayPal</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                {/* Payment Method Selection */}
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('card')}
-                    className={`p-4 rounded-lg border-2 transition-all ${
-                      paymentMethod === 'card'
-                        ? 'border-primary bg-primary/10'
-                        : 'border-border hover:border-primary/50'
-                    }`}
-                  >
-                    <CreditCard className="h-6 w-6 mx-auto mb-2" />
-                    <p className="text-sm font-medium">Card</p>
-                  </button>
-                  
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setError('PayPal integration coming soon');
-                    }}
-                    className="p-4 rounded-lg border-2 border-border hover:border-primary/50 opacity-50 cursor-not-allowed"
-                    disabled
-                  >
-                    <div className="h-6 w-6 mx-auto mb-2 flex items-center justify-center">
-                      <span className="text-xs font-bold">PayPal</span>
+                <div className="p-4 rounded-lg border bg-muted/50">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="h-8 w-8 flex items-center justify-center bg-blue-600 rounded">
+                      <span className="text-white font-bold text-xs">PP</span>
                     </div>
-                    <p className="text-sm font-medium">PayPal</p>
-                  </button>
-                  
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setError('Apple Pay integration coming soon');
-                    }}
-                    className="p-4 rounded-lg border-2 border-border hover:border-primary/50 opacity-50 cursor-not-allowed"
-                    disabled
-                  >
-                    <div className="h-6 w-6 mx-auto mb-2 flex items-center justify-center">
-                      <span className="text-xs font-bold">Apple</span>
+                    <div>
+                      <p className="font-medium">PayPal Payment</p>
+                      <p className="text-sm text-muted-foreground">
+                        You'll be redirected to PayPal's secure checkout
+                      </p>
                     </div>
-                    <p className="text-sm font-medium">Apple Pay</p>
-                  </button>
-                  
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setError('Google Pay integration coming soon');
-                    }}
-                    className="p-4 rounded-lg border-2 border-border hover:border-primary/50 opacity-50 cursor-not-allowed"
-                    disabled
-                  >
-                    <div className="h-6 w-6 mx-auto mb-2 flex items-center justify-center">
-                      <span className="text-xs font-bold">G Pay</span>
+                  </div>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-500" />
+                      <span>Pay with your PayPal account or credit card</span>
                     </div>
-                    <p className="text-sm font-medium">Google Pay</p>
-                  </button>
+                    <div className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-500" />
+                      <span>Secure and encrypted</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-green-500" />
+                      <span>Cancel anytime</span>
+                    </div>
+                  </div>
                 </div>
 
                 {error && (
-                  <Alert variant="destructive">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertDescription>{error}</AlertDescription>
-                  </Alert>
-                )}
-
-                {/* Payment Processing */}
-                {paymentMethod === 'card' && (
-                  <div className="space-y-4">
-                    {!stripeConfigured ? (
-                      <Alert>
-                        <AlertCircle className="h-4 w-4" />
-                        <AlertDescription>
-                          <p className="font-medium mb-1">Payment processing is not configured</p>
-                          <p className="text-sm">
-                            Stripe payment processing is not set up. Please configure{' '}
-                            <code className="text-xs bg-muted px-1 py-0.5 rounded">VITE_STRIPE_PUBLISHABLE_KEY</code>{' '}
-                            to enable payment functionality.
-                          </p>
-                          <p className="text-sm mt-2">
-                            For now, you can use the application with the free tier (1 person).
-                          </p>
-                        </AlertDescription>
-                      </Alert>
-                    ) : (
-                      <>
-                        <div className="p-4 rounded-lg border bg-muted/50">
-                          <div className="flex items-center gap-3 mb-4">
-                            <CreditCard className="h-5 w-5 text-primary" />
-                            <div>
-                              <p className="font-medium">Secure Card Payment</p>
-                              <p className="text-sm text-muted-foreground">
-                                You'll be redirected to Stripe's secure checkout
-                              </p>
-                            </div>
-                          </div>
-                          <div className="space-y-2 text-sm">
-                            <div className="flex items-center gap-2">
-                              <Check className="h-4 w-4 text-green-500" />
-                              <span>Accepts Visa, Mastercard, Amex, and more</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Check className="h-4 w-4 text-green-500" />
-                              <span>PCI DSS compliant</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Check className="h-4 w-4 text-green-500" />
-                              <span>256-bit SSL encryption</span>
-                            </div>
-                          </div>
-                        </div>
-                        <Button
-                          onClick={async () => {
-                            if (!selectedTier) return;
-                            setError(null);
-                            try {
-                              await createCheckoutSession(selectedTier);
-                            } catch (err: any) {
-                              setError(err.message || 'Failed to start checkout');
-                            }
-                          }}
-                          disabled={paymentLoading}
-                          className="w-full"
-                          size="lg"
-                        >
-                          {paymentLoading ? (
-                            <>
-                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                              Processing...
-                            </>
-                          ) : (
-                            <>
-                              <CreditCard className="h-4 w-4 mr-2" />
-                              Continue to Secure Checkout
-                            </>
-                          )}
-                        </Button>
-                        <p className="text-xs text-center text-muted-foreground">
-                          <Lock className="h-3 w-3 inline mr-1" />
-                          Your payment is secure and encrypted
-                        </p>
-                      </>
-                    )}
+                  <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20">
+                    <p className="text-sm text-destructive">{error}</p>
                   </div>
                 )}
 
-                {/* Alternative: Use Stripe Checkout for other methods */}
-                {paymentMethod !== 'card' && (
-                  <div className="space-y-4">
-                    <p className="text-sm text-muted-foreground">
-                      {paymentMethod === 'paypal' && 'PayPal integration is coming soon. Please use card payment for now.'}
-                      {paymentMethod === 'apple' && 'Apple Pay integration is coming soon. Please use card payment for now.'}
-                      {paymentMethod === 'google' && 'Google Pay integration is coming soon. Please use card payment for now.'}
+                {/* Manual verification option for PayPal.me links */}
+                {showManualVerify && (
+                  <div className="p-4 rounded-lg border bg-primary/5 border-primary/20">
+                    <p className="text-sm font-medium mb-2">Payment Completed?</p>
+                    <p className="text-xs text-muted-foreground mb-3">
+                      If you've completed payment via PayPal.me, click below to verify and activate your subscription.
                     </p>
                     <Button
-                      onClick={() => setPaymentMethod('card')}
+                      onClick={async () => {
+                        setError(null);
+                        try {
+                          await manualVerifyPayment();
+                          setSuccess(true);
+                          setTimeout(() => {
+                            navigate('/dashboard');
+                          }, 2000);
+                        } catch (err: any) {
+                          setError(err.message || 'Failed to verify payment');
+                        }
+                      }}
+                      disabled={paymentLoading}
                       variant="outline"
                       className="w-full"
+                      size="sm"
                     >
-                      Use Card Payment Instead
+                      {paymentLoading ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Verifying...
+                        </>
+                      ) : (
+                        'Verify Payment'
+                      )}
                     </Button>
                   </div>
                 )}
+
+                {/* PayPal SDK Buttons Container */}
+                {paypalButtonsReady ? (
+                  <div ref={paypalButtonContainerRef} className="w-full" />
+                ) : (
+                  <Button
+                    onClick={async () => {
+                      if (!selectedTier) return;
+                      setError(null);
+                      try {
+                        await createPayPalCheckout(selectedTier);
+                        // If PayPal SDK not available, show manual verify option
+                        setTimeout(() => {
+                          setShowManualVerify(true);
+                        }, 1000);
+                      } catch (err: any) {
+                        setError(err.message || 'Failed to start PayPal checkout');
+                      }
+                    }}
+                    disabled={paymentLoading}
+                    className="w-full"
+                    size="lg"
+                  >
+                    {paymentLoading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Processing...
+                      </>
+                    ) : (
+                      <>
+                        <div className="h-4 w-4 mr-2 flex items-center justify-center bg-blue-600 rounded">
+                          <span className="text-white text-xs font-bold">PP</span>
+                        </div>
+                        Continue to PayPal Checkout
+                      </>
+                    )}
+                  </Button>
+                )}
+                <p className="text-xs text-center text-muted-foreground">
+                  <Lock className="h-3 w-3 inline mr-1" />
+                  Your payment is secure and encrypted
+                </p>
               </CardContent>
             </Card>
           </div>
@@ -338,7 +386,7 @@ export default function PaymentPage() {
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              Powered by Stripe • Your payment information is secure and never stored on our servers
+              Powered by PayPal • Your payment information is secure and never stored on our servers
             </p>
           </div>
         </div>
