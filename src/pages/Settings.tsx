@@ -10,7 +10,11 @@ export default function Settings() {
   if (loading) return <div className="min-h-screen bg-background" />;
   if (!user) return <Navigate to="/auth" replace />;
 
-  const tierLabels = { free: 'Free', premium_3: 'Premium (4 people)', premium_20: 'Premium (20 people)' };
+  const tierLabels: Record<string, string> = { 
+    free: 'Free (1 person)', 
+    premium_10: 'Standard - $5/mo (2-10 people)', 
+    premium_100: 'Plus - $20/mo (up to 100 people)' 
+  };
 
   return (
     <AppLayout>
