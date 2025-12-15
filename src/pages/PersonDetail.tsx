@@ -22,8 +22,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Trash2, Home } from 'lucide-react';
+import { Trash2, Home, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 
 export default function PersonDetail() {
   const { id } = useParams();
@@ -37,6 +46,11 @@ export default function PersonDetail() {
   const [originalLastPeriod, setOriginalLastPeriod] = useState('');
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editedPeriodLength, setEditedPeriodLength] = useState(5);
+  const [editedCycleLength, setEditedCycleLength] = useState(28);
+  const [editedLastPeriodDate, setEditedLastPeriodDate] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   if (authLoading) return <div className="min-h-screen bg-background" />;
   if (!user) return <Navigate to="/auth" replace />;
@@ -121,12 +135,47 @@ export default function PersonDetail() {
     }
   };
 
+  const handleOpenEditDialog = () => {
+    if (!person) return;
+    const dateStr = person.last_period_date.split('T')[0]; // Get YYYY-MM-DD format
+    setEditedLastPeriodDate(dateStr);
+    setEditedPeriodLength(person.period_length);
+    setEditedCycleLength(person.cycle_length);
+    setEditDialogOpen(true);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!person) return;
+    
+    setIsSaving(true);
+    const { error } = await updatePerson(person.id, {
+      last_period_date: editedLastPeriodDate,
+      period_length: editedPeriodLength,
+      cycle_length: editedCycleLength,
+    });
+    setIsSaving(false);
+    
+    if (!error) {
+      setEditDialogOpen(false);
+      toast({
+        title: 'Updated',
+        description: 'Period information has been updated successfully.',
+      });
+    }
+  };
+
   return (
     <AppLayout>
       <div className="p-6 max-w-4xl mx-auto space-y-6">
         <div>
-          <h1 className="text-2xl font-bold">{person.name}</h1>
           <div className="flex items-center justify-between gap-4 flex-wrap">
+            <h1 className="text-2xl font-bold">{person.name}</h1>
+            <div className="text-right">
+              <p className="text-sm text-muted-foreground">Days until next period</p>
+              <p className="text-4xl font-bold text-primary">{cycleInfo.daysUntilNextPeriod}</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-4 flex-wrap mt-4">
             <p className="text-muted-foreground">Next period: {formatDate(cycleInfo.nextPeriodDate)}</p>
             {!isEditingLastPeriod ? (
               <div className="flex items-center gap-2">
@@ -183,7 +232,11 @@ export default function PersonDetail() {
           <Card className="glass">
             <CardHeader><CardTitle>Cycle Overview</CardTitle></CardHeader>
             <CardContent className="flex justify-center">
-              <CycleArc cycleInfo={cycleInfo} cycleLength={person.cycle_length} />
+              <CycleArc 
+                cycleInfo={cycleInfo} 
+                cycleLength={person.cycle_length} 
+                periodLength={person.period_length}
+              />
             </CardContent>
           </Card>
 
@@ -204,7 +257,11 @@ export default function PersonDetail() {
               </div>
             </CardHeader>
             <CardContent className="pb-6">
-              <HormoneChart cycleInfo={cycleInfo} cycleLength={person.cycle_length} />
+              <HormoneChart 
+                cycleInfo={cycleInfo} 
+                cycleLength={person.cycle_length} 
+                periodLength={person.period_length}
+              />
             </CardContent>
           </Card>
         </div>
@@ -220,7 +277,15 @@ export default function PersonDetail() {
           )}
         </div>
 
-        <div className="flex justify-end gap-2 pt-4">
+        <div className="flex justify-start gap-2 pt-4">
+          <Button
+            onClick={handleOpenEditDialog}
+            className="gap-2"
+            style={{ backgroundColor: 'hsl(45, 100%, 50%)', color: 'hsl(45, 100%, 15%)' }}
+          >
+            <Edit className="h-4 w-4" />
+            Edit
+          </Button>
           <Button
             onClick={handleSetAsFrontPage}
             className="gap-2"
@@ -232,13 +297,86 @@ export default function PersonDetail() {
           <Button
             variant="destructive"
             onClick={() => setDeleteDialogOpen(true)}
-            className="gap-2"
+            className="gap-2 ml-auto"
           >
             <Trash2 className="h-4 w-4" />
             Delete Person
           </Button>
         </div>
       </div>
+
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="glass">
+          <DialogHeader>
+            <DialogTitle>Edit Period Information</DialogTitle>
+            <DialogDescription>
+              Update the last period date, average cycle length, and average period length for {person.name}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="lastPeriodDate">Last Period Date</Label>
+              <Input
+                id="lastPeriodDate"
+                type="date"
+                value={editedLastPeriodDate}
+                onChange={(e) => setEditedLastPeriodDate(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="cycleLength">Average Cycle Length (days)</Label>
+              <Input
+                id="cycleLength"
+                type="number"
+                min="21"
+                max="35"
+                value={editedCycleLength}
+                onChange={(e) => setEditedCycleLength(parseInt(e.target.value) || 28)}
+              />
+              <p className="text-xs text-muted-foreground">
+                The average number of days in a complete cycle (21-35 days). Normal average is 28 days.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="periodLength">Average Period Length (days)</Label>
+              <Input
+                id="periodLength"
+                type="number"
+                min="1"
+                max="14"
+                value={editedPeriodLength}
+                onChange={(e) => setEditedPeriodLength(parseInt(e.target.value) || 5)}
+              />
+              <p className="text-xs text-muted-foreground">
+                The average number of days your period typically lasts (1-14 days). Normal average is 5 days.
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setEditDialogOpen(false)}
+              disabled={isSaving}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSaveEdit}
+              disabled={
+                isSaving || 
+                !editedLastPeriodDate || 
+                editedCycleLength < 21 || 
+                editedCycleLength > 35 ||
+                editedPeriodLength < 1 || 
+                editedPeriodLength > 14
+              }
+              style={{ backgroundColor: 'hsl(45, 100%, 50%)', color: 'hsl(45, 100%, 15%)' }}
+            >
+              {isSaving ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="glass">

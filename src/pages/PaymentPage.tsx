@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { usePayment } from '@/hooks/usePayment';
 import { SUBSCRIPTION_TIERS, SubscriptionTier } from '@/lib/cycle-utils';
+import { isStripeConfigured } from '@/lib/env';
 import { Navigate } from 'react-router-dom';
 import { ArrowLeft, CreditCard, Lock, Check, AlertCircle, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -69,6 +70,9 @@ export default function PaymentPage() {
   if (!selectedTier) {
     return <Navigate to="/dashboard" replace />;
   }
+
+  // Check if Stripe is configured
+  const stripeConfigured = isStripeConfigured();
 
   if (success) {
     return (
@@ -223,61 +227,80 @@ export default function PaymentPage() {
                 {/* Payment Processing */}
                 {paymentMethod === 'card' && (
                   <div className="space-y-4">
-                    <div className="p-4 rounded-lg border bg-muted/50">
-                      <div className="flex items-center gap-3 mb-4">
-                        <CreditCard className="h-5 w-5 text-primary" />
-                        <div>
-                          <p className="font-medium">Secure Card Payment</p>
-                          <p className="text-sm text-muted-foreground">
-                            You'll be redirected to Stripe's secure checkout
+                    {!stripeConfigured ? (
+                      <Alert>
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertDescription>
+                          <p className="font-medium mb-1">Payment processing is not configured</p>
+                          <p className="text-sm">
+                            Stripe payment processing is not set up. Please configure{' '}
+                            <code className="text-xs bg-muted px-1 py-0.5 rounded">VITE_STRIPE_PUBLISHABLE_KEY</code>{' '}
+                            to enable payment functionality.
                           </p>
+                          <p className="text-sm mt-2">
+                            For now, you can use the application with the free tier (1 person).
+                          </p>
+                        </AlertDescription>
+                      </Alert>
+                    ) : (
+                      <>
+                        <div className="p-4 rounded-lg border bg-muted/50">
+                          <div className="flex items-center gap-3 mb-4">
+                            <CreditCard className="h-5 w-5 text-primary" />
+                            <div>
+                              <p className="font-medium">Secure Card Payment</p>
+                              <p className="text-sm text-muted-foreground">
+                                You'll be redirected to Stripe's secure checkout
+                              </p>
+                            </div>
+                          </div>
+                          <div className="space-y-2 text-sm">
+                            <div className="flex items-center gap-2">
+                              <Check className="h-4 w-4 text-green-500" />
+                              <span>Accepts Visa, Mastercard, Amex, and more</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Check className="h-4 w-4 text-green-500" />
+                              <span>PCI DSS compliant</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Check className="h-4 w-4 text-green-500" />
+                              <span>256-bit SSL encryption</span>
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                      <div className="space-y-2 text-sm">
-                        <div className="flex items-center gap-2">
-                          <Check className="h-4 w-4 text-green-500" />
-                          <span>Accepts Visa, Mastercard, Amex, and more</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Check className="h-4 w-4 text-green-500" />
-                          <span>PCI DSS compliant</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Check className="h-4 w-4 text-green-500" />
-                          <span>256-bit SSL encryption</span>
-                        </div>
-                      </div>
-                    </div>
-                    <Button
-                      onClick={async () => {
-                        if (!selectedTier) return;
-                        setError(null);
-                        try {
-                          await createCheckoutSession(selectedTier);
-                        } catch (err: any) {
-                          setError(err.message || 'Failed to start checkout');
-                        }
-                      }}
-                      disabled={paymentLoading}
-                      className="w-full"
-                      size="lg"
-                    >
-                      {paymentLoading ? (
-                        <>
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                          Processing...
-                        </>
-                      ) : (
-                        <>
-                          <CreditCard className="h-4 w-4 mr-2" />
-                          Continue to Secure Checkout
-                        </>
-                      )}
-                    </Button>
-                    <p className="text-xs text-center text-muted-foreground">
-                      <Lock className="h-3 w-3 inline mr-1" />
-                      Your payment is secure and encrypted
-                    </p>
+                        <Button
+                          onClick={async () => {
+                            if (!selectedTier) return;
+                            setError(null);
+                            try {
+                              await createCheckoutSession(selectedTier);
+                            } catch (err: any) {
+                              setError(err.message || 'Failed to start checkout');
+                            }
+                          }}
+                          disabled={paymentLoading}
+                          className="w-full"
+                          size="lg"
+                        >
+                          {paymentLoading ? (
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              Processing...
+                            </>
+                          ) : (
+                            <>
+                              <CreditCard className="h-4 w-4 mr-2" />
+                              Continue to Secure Checkout
+                            </>
+                          )}
+                        </Button>
+                        <p className="text-xs text-center text-muted-foreground">
+                          <Lock className="h-3 w-3 inline mr-1" />
+                          Your payment is secure and encrypted
+                        </p>
+                      </>
+                    )}
                   </div>
                 )}
 

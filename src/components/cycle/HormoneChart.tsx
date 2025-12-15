@@ -6,9 +6,10 @@ import { getPhaseColor } from '@/lib/cycle-utils';
 interface HormoneChartProps {
   cycleInfo: CycleInfo;
   cycleLength?: number;
+  periodLength?: number;
 }
 
-export function HormoneChart({ cycleInfo, cycleLength = 28 }: HormoneChartProps) {
+export function HormoneChart({ cycleInfo, cycleLength = 28, periodLength = 5 }: HormoneChartProps) {
   const { currentDay, phase } = cycleInfo;
   
   // Custom label component for the day flag
@@ -55,58 +56,86 @@ export function HormoneChart({ cycleInfo, cycleLength = 28 }: HormoneChartProps)
   };
 
   const data = useMemo(() => {
+    // Calculate phase boundaries (same as phase bars calculation)
+    const lutealPhaseLength = Math.min(14, Math.floor(cycleLength * 0.5)); // Cap at 50% of cycle
+    const ovulationStart = Math.max(periodLength + 1, cycleLength - lutealPhaseLength - 2); // Ensure after period
+    const ovulationEnd = Math.max(ovulationStart, cycleLength - lutealPhaseLength);
+    const menstrualEnd = periodLength;
+    const follicularStart = menstrualEnd + 1;
+    const follicularEnd = Math.max(follicularStart, ovulationStart - 1);
+    const lutealStart = ovulationEnd + 1;
+    const lutealEnd = cycleLength;
+    const lutealMid = Math.floor((lutealStart + lutealEnd) / 2);
+    
+    // Normalize to 28-day reference for hormone curve shape (hormone patterns are based on 28-day cycles)
+    const normalizeDay = (day: number) => (day / cycleLength) * 28;
+    
     return Array.from({ length: cycleLength }, (_, i) => {
       const day = i + 1;
-      const normalizedDay = (day / cycleLength) * 28; // Normalize to 28-day reference
+      const normalizedDay = normalizeDay(day);
       
       // Estrogen curve based on NIH/medical literature:
-      // - Low during menstruation (days 1-5, ~20-50 pg/mL)
-      // - Rises during follicular phase (days 6-12, up to ~200-400 pg/mL)
-      // - Peaks just before ovulation (day 12-13, ~200-400 pg/mL threshold for LH surge)
+      // - Low during menstruation (~20-50 pg/mL)
+      // - Rises during follicular phase, up to ~200-400 pg/mL
+      // - Peaks just before ovulation (~200-400 pg/mL threshold for LH surge)
       // - Brief drop after ovulation
-      // - Secondary rise in mid-luteal phase (day 19-23, ~100-200 pg/mL)
+      // - Secondary rise in mid-luteal phase (~100-200 pg/mL)
       // - Falls before menstruation
       let estrogen: number;
-      if (normalizedDay <= 4) {
+      if (day <= menstrualEnd) {
         // Menstrual phase - low estrogen
-        estrogen = 15 + (normalizedDay / 4) * 10;
-      } else if (normalizedDay <= 12) {
+        const progress = day / menstrualEnd;
+        estrogen = 15 + progress * 10;
+      } else if (day <= follicularEnd) {
         // Follicular phase - gradual rise to pre-ovulatory peak
-        const progress = (normalizedDay - 4) / 8;
+        // Use normalized day for curve shape, but base on actual phase boundaries
+        const normalizedFollicularStart = normalizeDay(follicularStart);
+        const normalizedFollicularEnd = normalizeDay(follicularEnd);
+        const progress = (normalizedDay - normalizedFollicularStart) / (normalizedFollicularEnd - normalizedFollicularStart);
         estrogen = 25 + Math.pow(progress, 1.5) * 70;
-      } else if (normalizedDay <= 14) {
+      } else if (day <= ovulationEnd) {
         // Pre-ovulatory peak (LH surge trigger at ~200pg/mL sustained 50hrs)
         estrogen = 95;
-      } else if (normalizedDay <= 16) {
-        // Post-ovulation dip
-        const progress = (normalizedDay - 14) / 2;
-        estrogen = 95 - progress * 35;
-      } else if (normalizedDay <= 22) {
-        // Secondary luteal rise (corpus luteum produces estrogen)
-        const progress = (normalizedDay - 16) / 6;
-        estrogen = 60 + Math.sin(progress * Math.PI / 2) * 20;
+      } else if (day <= lutealMid) {
+        // Post-ovulation dip and secondary luteal rise
+        const normalizedOvulationEnd = normalizeDay(ovulationEnd);
+        const normalizedLutealMid = normalizeDay(lutealMid);
+        const progress = (normalizedDay - normalizedOvulationEnd) / (normalizedLutealMid - normalizedOvulationEnd);
+        if (normalizedDay <= 16) {
+          // Post-ovulation dip
+          estrogen = 95 - ((normalizedDay - normalizedOvulationEnd) / (16 - normalizedOvulationEnd)) * 35;
+        } else {
+          // Secondary luteal rise (corpus luteum produces estrogen)
+          estrogen = 60 + Math.sin((normalizedDay - 16) / (normalizedLutealMid - 16) * Math.PI / 2) * 20;
+        }
       } else {
         // Pre-menstrual decline
-        const progress = (normalizedDay - 22) / 6;
+        const normalizedLutealMid = normalizeDay(lutealMid);
+        const normalizedCycleEnd = 28;
+        const progress = (normalizedDay - normalizedLutealMid) / (normalizedCycleEnd - normalizedLutealMid);
         estrogen = 80 - Math.pow(progress, 0.7) * 60;
       }
 
       // Progesterone curve based on NIH/medical literature:
-      // - Very low during follicular phase (days 1-14, <1 ng/mL)
+      // - Very low during follicular phase (<1 ng/mL)
       // - Rises rapidly after ovulation from corpus luteum
-      // - Peaks mid-luteal phase (day 21, ~10-25 ng/mL)
+      // - Peaks mid-luteal phase (~10-25 ng/mL)
       // - Falls sharply if no implantation
       let progesterone: number;
-      if (normalizedDay <= 14) {
+      const normalizedOvulationEnd = normalizeDay(ovulationEnd);
+      const normalizedLutealMid = normalizeDay(lutealMid);
+      const normalizedCycleEnd = 28;
+      
+      if (normalizedDay <= normalizedOvulationEnd) {
         // Follicular phase - minimal progesterone
-        progesterone = 5 + Math.sin((normalizedDay / 14) * Math.PI * 0.1) * 3;
-      } else if (normalizedDay <= 21) {
+        progesterone = 5 + Math.sin((normalizedDay / normalizedOvulationEnd) * Math.PI * 0.1) * 3;
+      } else if (normalizedDay <= normalizedLutealMid) {
         // Luteal rise - corpus luteum secretion
-        const progress = (normalizedDay - 14) / 7;
+        const progress = (normalizedDay - normalizedOvulationEnd) / (normalizedLutealMid - normalizedOvulationEnd);
         progesterone = 8 + Math.pow(progress, 0.8) * 82;
       } else {
         // Pre-menstrual decline (corpus luteum regression)
-        const progress = (normalizedDay - 21) / 7;
+        const progress = (normalizedDay - normalizedLutealMid) / (normalizedCycleEnd - normalizedLutealMid);
         progesterone = 90 - Math.pow(progress, 1.2) * 85;
       }
 
@@ -116,15 +145,28 @@ export function HormoneChart({ cycleInfo, cycleLength = 28 }: HormoneChartProps)
         progesterone: Math.round(Math.max(0, Math.min(100, progesterone))),
       };
     });
-  }, [cycleLength]);
+  }, [cycleLength, periodLength]);
 
-  // Phase ranges - matching Cycle Overview chart, adjust luteal phase to match cycle length
-  const phases = [
-    { x1: 1, x2: 5, color: getPhaseColor('menstrual'), label: 'Menstrual' },
-    { x1: 6, x2: 13, color: getPhaseColor('follicular'), label: 'Follicular' },
-    { x1: 14, x2: 16, color: getPhaseColor('ovulation'), label: 'Ovulation' },
-    { x1: 17, x2: cycleLength, color: getPhaseColor('luteal'), label: 'Luteal' },
-  ];
+  // Phase ranges - dynamically calculated based on cycleLength and periodLength
+  const phases = useMemo(() => {
+    // Calculate phase boundaries dynamically based on cycle length
+    // Luteal phase is typically 12-16 days (average 14 days) - relatively fixed
+    const lutealPhaseLength = Math.min(14, Math.floor(cycleLength * 0.5)); // Cap at 50% of cycle
+    const ovulationStart = Math.max(periodLength + 1, cycleLength - lutealPhaseLength - 2); // Ensure after period
+    const ovulationEnd = Math.max(ovulationStart, cycleLength - lutealPhaseLength);
+    const menstrualEnd = periodLength;
+    const follicularStart = menstrualEnd + 1;
+    const follicularEnd = Math.max(follicularStart, ovulationStart - 1);
+    const lutealStart = ovulationEnd + 1;
+    const lutealEnd = cycleLength;
+    
+    return [
+      { x1: 1, x2: menstrualEnd, color: getPhaseColor('menstrual'), label: 'Menstrual' },
+      { x1: follicularStart, x2: follicularEnd, color: getPhaseColor('follicular'), label: 'Follicular' },
+      { x1: ovulationStart, x2: ovulationEnd, color: getPhaseColor('ovulation'), label: 'Ovulation' },
+      { x1: lutealStart, x2: lutealEnd, color: getPhaseColor('luteal'), label: 'Luteal' },
+    ];
+  }, [periodLength, cycleLength]);
 
   return (
     <div className="w-full h-64 relative">

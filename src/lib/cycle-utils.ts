@@ -11,13 +11,22 @@ export function calculateCycleInfo(lastPeriodDate: string, cycleLength: number =
   // Current day in cycle (1-indexed)
   const currentDay = (daysSinceLastPeriod % cycleLength) + 1;
   
-  // Determine phase
+  // Determine phase dynamically based on cycle length
+  // Medical standard: Luteal phase is typically 12-16 days (average 14 days)
+  // Ovulation typically occurs around day 14 in a 28-day cycle
+  // For variable cycle lengths, we adjust proportionally
+  const lutealPhaseLength = Math.min(14, Math.floor(cycleLength * 0.5)); // Luteal phase is relatively fixed, but cap at 50% of cycle
+  const ovulationStart = Math.max(periodLength + 1, cycleLength - lutealPhaseLength - 2); // 2 days for ovulation window, ensure it's after period
+  const ovulationEnd = Math.max(ovulationStart, cycleLength - lutealPhaseLength);
+  const follicularStart = periodLength + 1;
+  const follicularEnd = Math.max(follicularStart, ovulationStart - 1);
+  
   let phase: Phase;
   if (currentDay <= periodLength) {
     phase = 'menstrual';
-  } else if (currentDay <= 13) {
+  } else if (currentDay <= follicularEnd) {
     phase = 'follicular';
-  } else if (currentDay <= 16) {
+  } else if (currentDay <= ovulationEnd) {
     phase = 'ovulation';
   } else {
     phase = 'luteal';

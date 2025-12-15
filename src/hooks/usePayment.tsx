@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { useToast } from './use-toast';
 import { SubscriptionTier } from '@/lib/cycle-utils';
+import { isStripeConfigured } from '@/lib/env';
 
 /**
  * Payment hook for handling subscriptions
@@ -27,6 +28,15 @@ export function usePayment() {
         variant: 'destructive',
         title: 'Authentication required',
         description: 'Please sign in to upgrade your plan.',
+      });
+      return;
+    }
+
+    if (!isStripeConfigured()) {
+      toast({
+        variant: 'destructive',
+        title: 'Payment not configured',
+        description: 'Stripe payment processing is not configured. Please contact support or configure VITE_STRIPE_PUBLISHABLE_KEY.',
       });
       return;
     }

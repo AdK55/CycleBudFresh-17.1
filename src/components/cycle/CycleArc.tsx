@@ -5,17 +5,31 @@ import { getPhaseColor, getPhaseName, getPhaseEmoji } from '@/lib/cycle-utils';
 interface CycleArcProps {
   cycleInfo: CycleInfo;
   cycleLength?: number;
+  periodLength?: number;
 }
 
-export function CycleArc({ cycleInfo, cycleLength = 28 }: CycleArcProps) {
+export function CycleArc({ cycleInfo, cycleLength = 28, periodLength = 5 }: CycleArcProps) {
   const { currentDay, phase } = cycleInfo;
 
-  const phases = useMemo(() => [
-    { name: 'menstrual' as Phase, start: 1, end: 5, label: 'Menstrual' },
-    { name: 'follicular' as Phase, start: 6, end: 13, label: 'Follicular' },
-    { name: 'ovulation' as Phase, start: 14, end: 16, label: 'Ovulation' },
-    { name: 'luteal' as Phase, start: 17, end: 28, label: 'Luteal' },
-  ], []);
+  const phases = useMemo(() => {
+    // Calculate phase boundaries dynamically based on cycle length
+    // Luteal phase is typically 12-16 days (average 14 days) - relatively fixed
+    const lutealPhaseLength = Math.min(14, Math.floor(cycleLength * 0.5)); // Cap at 50% of cycle
+    const ovulationStart = Math.max(periodLength + 1, cycleLength - lutealPhaseLength - 2); // Ensure after period
+    const ovulationEnd = Math.max(ovulationStart, cycleLength - lutealPhaseLength);
+    const menstrualEnd = periodLength;
+    const follicularStart = menstrualEnd + 1;
+    const follicularEnd = Math.max(follicularStart, ovulationStart - 1);
+    const lutealStart = ovulationEnd + 1;
+    const lutealEnd = cycleLength;
+    
+    return [
+      { name: 'menstrual' as Phase, start: 1, end: menstrualEnd, label: 'Menstrual' },
+      { name: 'follicular' as Phase, start: follicularStart, end: follicularEnd, label: 'Follicular' },
+      { name: 'ovulation' as Phase, start: ovulationStart, end: ovulationEnd, label: 'Ovulation' },
+      { name: 'luteal' as Phase, start: lutealStart, end: lutealEnd, label: 'Luteal' },
+    ];
+  }, [periodLength, cycleLength]);
 
   const radius = 120;
   const strokeWidth = 20;
