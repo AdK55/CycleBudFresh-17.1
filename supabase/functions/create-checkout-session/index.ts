@@ -1,0 +1,127 @@
+// Supabase Edge Function: Create Stripe Checkout Session
+// Deploy: supabase functions deploy create-checkout-session
+
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
+  apiVersion: "2023-10-16",
+});
+
+// Map subscription tiers to Stripe Price IDs
+// Get these from your Stripe Dashboard > Products
+const PRICE_IDS: Record<string, string> = {
+  premium_10: Deno.env.get("STRIPE_PRICE_ID_PREMIUM_10") || "",
+  premium_100: Deno.env.get("STRIPE_PRICE_ID_PREMIUM_100") || "",
+};
+
+serve(async (req) => {
+  try {
+    // Get authorization header
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "Missing authorization header" }),
+        { status: 401, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    // Initialize Supabase client
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Verify user token
+    const token = authHeader.replace("Bearer ", "");
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser(token);
+
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    // Parse request body
+    const { tier, userId, successUrl, cancelUrl } = await req.json();
+
+    if (!tier || !PRICE_IDS[tier]) {
+      return new Response(
+        JSON.stringify({ error: "Invalid subscription tier" }),
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    // Get user email from Supabase
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("email, stripe_customer_id")
+      .eq("user_id", userId)
+      .single();
+
+    // Create or retrieve Stripe customer
+    let customerId = profile?.stripe_customer_id;
+
+    if (!customerId) {
+      const customer = await stripe.customers.create({
+        email: user.email || profile?.email,
+        metadata: {
+          userId: userId,
+        },
+      });
+      customerId = customer.id;
+
+      // Save customer ID to profile
+      await supabase
+        .from("profiles")
+        .update({ stripe_customer_id: customerId })
+        .eq("user_id", userId);
+    }
+
+    // Create Stripe Checkout Session
+    const session = await stripe.checkout.sessions.create({
+      customer: customerId,
+      payment_method_types: ["card"],
+      line_items: [
+        {
+          price: PRICE_IDS[tier],
+          quantity: 1,
+        },
+      ],
+      mode: "subscription",
+      success_url: successUrl,
+      cancel_url: cancelUrl,
+      metadata: {
+        userId: userId,
+        tier: tier,
+      },
+      subscription_data: {
+        metadata: {
+          userId: userId,
+          tier: tier,
+        },
+      },
+      // Allow promotion codes
+      allow_promotion_codes: true,
+    });
+
+    return new Response(
+      JSON.stringify({
+        url: session.url,
+        sessionId: session.id,
+      }),
+      { headers: { "Content-Type": "application/json" } }
+    );
+  } catch (error) {
+    console.error("Error creating checkout session:", error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { "Content-Type": "application/json" } }
+    );
+  }
+});
+

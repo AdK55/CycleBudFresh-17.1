@@ -12,8 +12,8 @@ export default function Settings() {
 
   const tierLabels: Record<string, string> = { 
     free: 'Free (1 person)', 
-    premium_10: 'Standard - $5/mo (2-10 people)', 
-    premium_100: 'Plus - $20/mo (up to 100 people)' 
+    premium_10: 'Standard - $1/mo (2-10 people)', 
+    premium_100: 'Plus - $5/mo (up to 100 people)' 
   };
 
   return (

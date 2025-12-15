@@ -31,19 +31,18 @@ export function AddPersonDialog({ disabled, onUpgradeRequest }: AddPersonDialogP
     e.preventDefault();
     if (!name || !lastPeriodDate) return;
 
-    // BYPASS: Temporarily disabled for testing - allow unlimited persons
-    // const currentTier = profile?.subscription_tier || 'free';
-    // const limit = getSubscriptionLimit(currentTier);
-    // 
-    // // Check if user is at their limit
-    // if (persons.length >= limit) {
-    //   setOpen(false);
-    //   setUpgradeOpen(true);
-    //   if (onUpgradeRequest) {
-    //     onUpgradeRequest();
-    //   }
-    //   return;
-    // }
+    const currentTier = profile?.subscription_tier || 'free';
+    const limit = getSubscriptionLimit(currentTier);
+    
+    // Check if user is at their limit
+    if (persons.length >= limit) {
+      setOpen(false);
+      setUpgradeOpen(true);
+      if (onUpgradeRequest) {
+        onUpgradeRequest();
+      }
+      return;
+    }
 
     setLoading(true);
     const { error } = await addPerson({

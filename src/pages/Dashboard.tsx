@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useTrackedPersons } from '@/hooks/useTrackedPersons';
+import { usePayment } from '@/hooks/usePayment';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PersonCard } from '@/components/dashboard/PersonCard';
 import { UpgradeDialog } from '@/components/dashboard/UpgradeDialog';
@@ -13,31 +15,51 @@ import { Sparkles, Plus } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 
 export default function Dashboard() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, profile, loading: authLoading } = useAuth();
   const { persons, loading: personsLoading, addPerson } = useTrackedPersons();
+  const { verifyCheckoutSession } = usePayment();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [name, setName] = useState('');
   const [lastPeriodDate, setLastPeriodDate] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Handle Stripe checkout return
+  useEffect(() => {
+    const sessionId = searchParams.get('session_id');
+    const canceled = searchParams.get('canceled');
+
+    if (sessionId) {
+      // Verify the checkout session
+      verifyCheckoutSession(sessionId).then(() => {
+        // Remove query params after verification
+        setSearchParams({});
+      }).catch(() => {
+        setSearchParams({});
+      });
+    } else if (canceled) {
+      // User canceled checkout
+      setSearchParams({});
+    }
+  }, [searchParams, verifyCheckoutSession, setSearchParams]);
 
   if (authLoading) return <div className="min-h-screen bg-background" />;
   if (!user) return <Navigate to="/auth" replace />;
 
   const currentTier = profile?.subscription_tier || 'free';
   const limit = getSubscriptionLimit(currentTier);
-  // BYPASS: Temporarily disabled for testing - allow unlimited persons
-  const canAddMore = true; // persons.length < limit;
+  const canAddMore = persons.length < limit;
   const nextTier = getNextTier(currentTier, persons.length);
 
   const handleAddPerson = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !lastPeriodDate) return;
 
-    // BYPASS: Temporarily disabled for testing - allow unlimited persons
-    // if (persons.length >= limit) {
-    //   setUpgradeOpen(true);
-    //   return;
-    // }
+    // Check if user is at their limit
+    if (persons.length >= limit) {
+      setUpgradeOpen(true);
+      return;
+    }
 
     setLoading(true);
     const { error } = await addPerson({

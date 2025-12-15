@@ -110,8 +110,8 @@ export interface TierInfo {
 
 export const SUBSCRIPTION_TIERS: Record<SubscriptionTier, TierInfo> = {
   free: { name: 'Free', limit: 1, price: 0, description: '1 person' },
-  premium_10: { name: 'Standard', limit: 10, price: 5, description: '2-10 people' },
-  premium_100: { name: 'Plus', limit: 100, price: 20, description: 'Up to 100 people' },
+  premium_10: { name: 'Standard', limit: 10, price: 1, description: '2-10 people' },
+  premium_100: { name: 'Plus', limit: 100, price: 5, description: 'Up to 100 people' },
 };
 
 export function getSubscriptionLimit(tier: string): number {

@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button';
 import { SUBSCRIPTION_TIERS, SubscriptionTier } from '@/lib/cycle-utils';
 import { Check, Sparkles } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 interface UpgradeDialogProps {
   open: boolean;
@@ -11,11 +12,18 @@ interface UpgradeDialogProps {
 }
 
 export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }: UpgradeDialogProps) {
+  const navigate = useNavigate();
+  
   // If user is on Standard (premium_10), only show Plus plan
   const showOnlyPlus = currentTier === 'premium_10' || currentTier === 'premium_3';
   const tiers: SubscriptionTier[] = showOnlyPlus 
     ? ['premium_100'] 
     : ['free', 'premium_10', 'premium_100'];
+
+  const handleUpgrade = (tier: SubscriptionTier) => {
+    onOpenChange(false);
+    navigate(`/payment?tier=${tier}`);
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -78,10 +86,7 @@ export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }
                   <Button
                     className="w-full mt-3"
                     variant={isSuggested || showOnlyPlus ? 'default' : 'outline'}
-                    onClick={() => {
-                      // TODO: Integrate with Stripe checkout
-                      window.open('https://stripe.com', '_blank');
-                    }}
+                    onClick={() => handleUpgrade(tier)}
                   >
                     <Check className="h-4 w-4 mr-2" />
                     Upgrade to {info.name}
