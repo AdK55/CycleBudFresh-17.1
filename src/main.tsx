@@ -74,6 +74,17 @@ if (!validation.valid) {
     initGoogleAnalytics();
   }
 
+  // Register service worker for push notifications
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js')
+      .then((registration) => {
+        console.log('Service Worker registered:', registration);
+      })
+      .catch((error) => {
+        console.error('Service Worker registration failed:', error);
+      });
+  }
+
   // Environment is valid, render the app
   createRoot(document.getElementById("root")!).render(<App />);
 }

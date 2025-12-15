@@ -9,6 +9,8 @@ import { HormoneChart } from '@/components/cycle/HormoneChart';
 import { DayInsightCard } from '@/components/cycle/DayInsightCard';
 import { calculateCycleInfo, formatDate, getSubscriptionLimit } from '@/lib/cycle-utils';
 import { editPersonSchema } from '@/lib/validation';
+import { checkForNewCycle } from '@/lib/notification-utils';
+import { TrackedPerson } from '@/types/database';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
@@ -106,7 +108,7 @@ export default function PersonDetail() {
   const handleConfirmLastPeriod = async () => {
     if (!editedLastPeriod) return;
     
-    const { error } = await updatePerson(person.id, {
+    const { error, data: updatedPersonData } = await updatePerson(person.id, {
       last_period_date: editedLastPeriod,
     });
     
@@ -114,6 +116,31 @@ export default function PersonDetail() {
       setIsEditingLastPeriod(false);
       setEditedLastPeriod('');
       setOriginalLastPeriod('');
+      
+      // Check for new cycle immediately after date update
+      // Use the updated person data from the update response
+      if (updatedPersonData) {
+        const updatedPerson: TrackedPerson = {
+          ...person,
+          ...updatedPersonData,
+          last_period_date: editedLastPeriod,
+        };
+        // Check if this date change means they're starting a new cycle
+        console.log('Checking for new cycle after date update:', updatedPerson);
+        checkForNewCycle(updatedPerson).catch((error) => {
+          console.error('Error checking for new cycle:', error);
+        });
+      } else {
+        // Fallback: use current person data with updated date
+        const updatedPerson: TrackedPerson = {
+          ...person,
+          last_period_date: editedLastPeriod,
+        };
+        console.log('Checking for new cycle (fallback):', updatedPerson);
+        checkForNewCycle(updatedPerson).catch((error) => {
+          console.error('Error checking for new cycle:', error);
+        });
+      }
     }
   };
 
@@ -193,7 +220,7 @@ export default function PersonDetail() {
     }
     
     setIsSaving(true);
-    const { error } = await updatePerson(person.id, {
+    const { error, data: updatedPersonData } = await updatePerson(person.id, {
       last_period_date: result.data.last_period_date,
       period_length: result.data.period_length,
       cycle_length: result.data.cycle_length,
@@ -207,6 +234,35 @@ export default function PersonDetail() {
         title: 'Updated',
         description: 'Period information has been updated successfully.',
       });
+      
+      // Check for new cycle immediately after date update
+      // Use the updated person data from the update response
+      if (updatedPersonData) {
+        const updatedPerson: TrackedPerson = {
+          ...person,
+          ...updatedPersonData,
+          last_period_date: result.data.last_period_date,
+          cycle_length: result.data.cycle_length,
+          period_length: result.data.period_length,
+        };
+        // Check if this date change means they're starting a new cycle
+        console.log('Checking for new cycle after edit dialog save:', updatedPerson);
+        checkForNewCycle(updatedPerson).catch((error) => {
+          console.error('Error checking for new cycle:', error);
+        });
+      } else {
+        // Fallback: use current person data with updated values
+        const updatedPerson: TrackedPerson = {
+          ...person,
+          last_period_date: result.data.last_period_date,
+          cycle_length: result.data.cycle_length,
+          period_length: result.data.period_length,
+        };
+        console.log('Checking for new cycle (fallback):', updatedPerson);
+        checkForNewCycle(updatedPerson).catch((error) => {
+          console.error('Error checking for new cycle:', error);
+        });
+      }
     }
   };
 

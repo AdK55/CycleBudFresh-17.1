@@ -3,6 +3,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Navigate } from 'react-router-dom';
+import { NotificationsSection } from '@/components/settings/NotificationsSection';
+import { LogOut } from 'lucide-react';
 
 export default function Settings() {
   const { user, profile, signOut, loading } = useAuth();
@@ -21,6 +23,8 @@ export default function Settings() {
       <div className="p-6 max-w-2xl mx-auto space-y-6">
         <h1 className="text-2xl font-bold">⚙️ Settings</h1>
 
+        <NotificationsSection />
+
         <Card className="glass">
           <CardHeader><CardTitle>Account</CardTitle></CardHeader>
           <CardContent className="space-y-4">
@@ -32,13 +36,17 @@ export default function Settings() {
               <p className="text-sm text-muted-foreground">Subscription</p>
               <p>{tierLabels[profile?.subscription_tier || 'free']}</p>
             </div>
-          </CardContent>
-        </Card>
-
-        <Card className="glass">
-          <CardHeader><CardTitle>Danger Zone</CardTitle></CardHeader>
-          <CardContent>
-            <Button variant="destructive" onClick={signOut}>Sign Out</Button>
+            <div className="pt-4 border-t">
+              <Button 
+                variant="destructive" 
+                onClick={signOut}
+                className="gap-2"
+                aria-label="Sign out of your account"
+              >
+                <LogOut className="h-4 w-4" />
+                Sign Out
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>

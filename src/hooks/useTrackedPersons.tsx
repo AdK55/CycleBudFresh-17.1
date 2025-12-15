@@ -82,7 +82,7 @@ export function useTrackedPersons() {
         title: 'Error updating person',
         description: error.message,
       });
-      return { error };
+      return { error, data: null };
     }
 
     setPersons(prev => prev.map(p => p.id === id ? data as TrackedPerson : p));
@@ -90,7 +90,7 @@ export function useTrackedPersons() {
       title: 'Updated!',
       description: 'Changes saved successfully.',
     });
-    return { error: null };
+    return { error: null, data: data as TrackedPerson };
   };
 
   const deletePerson = async (id: string) => {

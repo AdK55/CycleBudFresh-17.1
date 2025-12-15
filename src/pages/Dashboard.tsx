@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sparkles, Plus } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { checkAllPersonsForNewCycles } from '@/lib/notification-utils';
 
 export default function Dashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -23,6 +24,7 @@ export default function Dashboard() {
   const [name, setName] = useState('');
   const [lastPeriodDate, setLastPeriodDate] = useState('');
   const [loading, setLoading] = useState(false);
+  const [addingTestPeople, setAddingTestPeople] = useState(false);
 
   // Handle PayPal checkout return
   useEffect(() => {
@@ -43,6 +45,16 @@ export default function Dashboard() {
       setSearchParams({});
     }
   }, [searchParams, verifyPayPalPayment, setSearchParams]);
+
+  // Check for new cycles and create notifications
+  useEffect(() => {
+    if (!personsLoading && persons.length > 0) {
+      // Check for new cycles (runs silently in background)
+      checkAllPersonsForNewCycles(persons).catch((error) => {
+        console.error('Error checking for new cycles:', error);
+      });
+    }
+  }, [persons, personsLoading]);
 
   if (authLoading) return <div className="min-h-screen bg-background" />;
   if (!user) return <Navigate to="/auth" replace />;
@@ -79,12 +91,79 @@ export default function Dashboard() {
     setLoading(false);
   };
 
+  const handleAddTestPeople = async () => {
+    setAddingTestPeople(true);
+    const testPeople = [
+      { name: 'Tara', lastPeriodDate: '2025-01-01' },
+      { name: 'Becky', lastPeriodDate: '2025-01-05' },
+      { name: 'Louisa', lastPeriodDate: '2025-01-10' },
+      { name: 'Sarah', lastPeriodDate: '2025-01-15' },
+      { name: 'Nathan', lastPeriodDate: '2025-01-20' },
+      { name: 'Kimi', lastPeriodDate: '2025-01-25' },
+      { name: 'Candy', lastPeriodDate: '2025-01-28' },
+      { name: 'Tiffany', lastPeriodDate: '2025-02-01' },
+      { name: 'Test Person 9', lastPeriodDate: '2025-02-05' },
+      { name: 'Test Person 10', lastPeriodDate: '2025-02-10' },
+    ];
+
+    let addedCount = 0;
+    let errorCount = 0;
+
+    for (const person of testPeople) {
+      try {
+        const { error } = await addPerson({
+          name: person.name,
+          last_period_date: person.lastPeriodDate,
+          cycle_length: 28,
+          period_length: 5,
+          birth_year: null,
+          notes: null,
+        });
+
+        if (error) {
+          console.error(`Error adding ${person.name}:`, error);
+          errorCount++;
+        } else {
+          addedCount++;
+        }
+        
+        // Small delay to avoid rate limiting
+        await new Promise(resolve => setTimeout(resolve, 200));
+      } catch (error) {
+        console.error(`Exception adding ${person.name}:`, error);
+        errorCount++;
+      }
+    }
+    
+    setAddingTestPeople(false);
+    
+    // Show summary
+    if (addedCount > 0) {
+      console.log(`Successfully added ${addedCount} people`);
+    }
+    if (errorCount > 0) {
+      console.error(`Failed to add ${errorCount} people`);
+    }
+  };
+
   return (
     <AppLayout>
       <div className="p-6 max-w-4xl mx-auto flex flex-col min-h-[calc(100vh-8rem)]">
         <div>
-          <h1 className="text-2xl font-bold">Dashboard</h1>
-          <p className="text-muted-foreground">Track the cycles of the women in your life</p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold">Dashboard</h1>
+              <p className="text-muted-foreground">Track the cycles of the women in your life</p>
+            </div>
+            <Button
+              onClick={handleAddTestPeople}
+              disabled={addingTestPeople}
+              variant="outline"
+              className="gap-2"
+            >
+              {addingTestPeople ? 'Adding...' : 'Add 10 Test People'}
+            </Button>
+          </div>
         </div>
 
         <div className="flex-1">

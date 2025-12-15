@@ -10,6 +10,7 @@ import { getSubscriptionLimit } from '@/lib/cycle-utils';
 import { UpgradeDialog } from './UpgradeDialog';
 import { getNextTier } from '@/lib/cycle-utils';
 import { addPersonSchema } from '@/lib/validation';
+import { sanitizeInput } from '@/lib/sanitize';
 
 interface AddPersonDialogProps {
   disabled?: boolean;
@@ -78,12 +79,12 @@ export function AddPersonDialog({ disabled, onUpgradeRequest }: AddPersonDialogP
 
     setLoading(true);
     const { error } = await addPerson({
-      name: result.data.name,
+      name: sanitizeInput(result.data.name),
       last_period_date: result.data.last_period_date,
       cycle_length: result.data.cycle_length,
       period_length: result.data.period_length,
       birth_year: result.data.birth_year ?? null,
-      notes: result.data.notes ?? null,
+      notes: result.data.notes ? sanitizeInput(result.data.notes) : null,
     });
 
     if (!error) {

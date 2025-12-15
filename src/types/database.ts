@@ -17,8 +17,20 @@ export interface TrackedPerson {
   period_length: number;
   birth_year: number | null;
   notes: string | null;
+  last_cycle_notification_date?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface Notification {
+  id: string;
+  user_id: string;
+  tracked_person_id: string;
+  type: 'new_cycle' | 'period_started' | 'period_ending_soon';
+  title: string;
+  message: string;
+  read: boolean;
+  created_at: string;
 }
 
 export interface DailyInsight {

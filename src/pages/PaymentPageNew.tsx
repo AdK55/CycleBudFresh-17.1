@@ -10,6 +10,7 @@ import { Navigate } from 'react-router-dom';
 import { ArrowLeft, Lock, Check, Loader2, CreditCard, Smartphone, Wallet } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { loadPayPalSDK, getPayPalConfig } from '@/lib/paypal-config';
+import { supabase } from '@/integrations/supabase/client';
 
 export default function PaymentPageNew() {
   const [searchParams] = useSearchParams();
@@ -47,11 +48,27 @@ export default function PaymentPageNew() {
 
         console.log('Loading PayPal SDK with config:', { clientId: config.clientId.substring(0, 20) + '...', environment: config.environment });
 
-        // Store tier info before loading SDK
-        sessionStorage.setItem('pending_tier', selectedTier);
-        sessionStorage.setItem('pending_user_id', user?.id || '');
-        sessionStorage.setItem('pending_price', SUBSCRIPTION_TIERS[selectedTier].price.toString());
-        sessionStorage.setItem('pending_timestamp', new Date().toISOString());
+        // Payment intent should already be created by createPayPalCheckout
+        // If not, create it here as fallback
+        const existingIntentId = sessionStorage.getItem('payment_intent_id');
+        if (!existingIntentId && user) {
+          const { data: paymentIntent, error: intentError } = await supabase
+            .from('payment_intents')
+            .insert({
+              user_id: user.id,
+              subscription_tier: selectedTier,
+              amount: SUBSCRIPTION_TIERS[selectedTier].price,
+              currency: 'USD',
+              status: 'pending',
+              expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24 hours
+            })
+            .select()
+            .single();
+
+          if (!intentError && paymentIntent) {
+            sessionStorage.setItem('payment_intent_id', paymentIntent.id);
+          }
+        }
 
         await loadPayPalSDK();
         
@@ -120,23 +137,28 @@ export default function PaymentPageNew() {
               console.log('PayPal order captured:', order);
               
               // Extract payment information
-              const paymentId = order.id || data.orderID;
-              const payerId = order.payer?.payer_id || 
-                             order.payer?.payer_info?.payer_id || 
-                             data.payerID || 
-                             '';
+              const orderId = order.id || data.orderID;
               
-              // Ensure we have the tier stored
-              if (!sessionStorage.getItem('pending_tier')) {
-                sessionStorage.setItem('pending_tier', selectedTier);
-                sessionStorage.setItem('pending_user_id', user?.id || '');
-                sessionStorage.setItem('pending_price', SUBSCRIPTION_TIERS[selectedTier].price.toString());
+              // Update payment intent with order ID
+              const paymentIntentId = sessionStorage.getItem('payment_intent_id');
+              if (paymentIntentId && user) {
+                const { error: updateError } = await supabase
+                  .from('payment_intents')
+                  .update({
+                    paypal_order_id: orderId,
+                    paypal_payer_id: order.payer?.payer_id || order.payer?.payer_info?.payer_id || '',
+                  })
+                  .eq('id', paymentIntentId);
+                
+                if (updateError) {
+                  console.error('Failed to update payment intent:', updateError);
+                }
               }
               
-              console.log('Verifying payment:', { paymentId, payerId, tier: selectedTier });
+              console.log('Verifying payment:', { orderId, tier: selectedTier });
               
-              // Verify payment and update subscription
-              await verifyPayPalPayment(paymentId, payerId);
+              // Verify payment server-side and update subscription
+              await verifyPayPalPayment(orderId);
               
               setSuccess(true);
               setTimeout(() => {
@@ -184,8 +206,10 @@ export default function PaymentPageNew() {
     const tier = searchParams.get('tier') as SubscriptionTier;
     
     if (paymentStatus === 'success' && tier && (tier === 'premium_10' || tier === 'premium_100')) {
-      if (paymentId) {
-        verifyPayPalPayment(paymentId, payerId || '')
+      // Use orderId (token) or paymentId for verification
+      const orderId = searchParams.get('token') || paymentId;
+      if (orderId) {
+        verifyPayPalPayment(orderId)
           .then(() => {
             setSuccess(true);
             setTimeout(() => {

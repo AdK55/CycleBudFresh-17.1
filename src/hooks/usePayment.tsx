@@ -15,7 +15,7 @@ export function usePayment() {
 
   /**
    * Create PayPal Checkout and redirect to PayPal
-   * This creates a PayPal payment link and redirects the user
+   * This creates a payment intent server-side and redirects to payment page
    * Supports both Standard (premium_10) and Plus (premium_100) tiers
    */
   const createPayPalCheckout = async (tier: SubscriptionTier) => {
@@ -47,12 +47,33 @@ export function usePayment() {
       if (!price || price <= 0) {
         throw new Error('Invalid subscription price');
       }
-      
-      // Store tier and user info for verification after payment
-      sessionStorage.setItem('pending_tier', tier);
-      sessionStorage.setItem('pending_user_id', user.id);
-      sessionStorage.setItem('pending_price', price.toString());
-      sessionStorage.setItem('pending_timestamp', new Date().toISOString());
+
+      // Create payment intent server-side
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        throw new Error('Not authenticated');
+      }
+
+      // Create payment intent in database
+      const { data: paymentIntent, error: intentError } = await supabase
+        .from('payment_intents')
+        .insert({
+          user_id: user.id,
+          subscription_tier: tier,
+          amount: price,
+          currency: 'USD',
+          status: 'pending',
+          expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24 hours
+        })
+        .select()
+        .single();
+
+      if (intentError || !paymentIntent) {
+        throw new Error(`Failed to create payment intent: ${intentError?.message || 'Unknown error'}`);
+      }
+
+      // Store payment intent ID for verification
+      sessionStorage.setItem('payment_intent_id', paymentIntent.id);
       
       // Check if PayPal Client ID is configured
       const paypalConfig = getPayPalConfig();
@@ -60,7 +81,7 @@ export function usePayment() {
       if (paypalConfig) {
         // Use PayPal SDK - redirect to payment page which will show PayPal buttons
         // The PaymentPage component will handle PayPal SDK integration
-        window.location.href = `/payment?tier=${tier}`;
+        window.location.href = `/payment?tier=${tier}&intent=${paymentIntent.id}`;
         return;
       }
       
@@ -99,11 +120,10 @@ export function usePayment() {
   };
 
   /**
-   * Verify PayPal payment after redirect
-   * This should be called on the success page
-   * Handles both PayPal.me links and PayPal API payments
+   * Verify PayPal payment after redirect using server-side verification
+   * This calls the Edge Function which verifies with PayPal API
    */
-  const verifyPayPalPayment = async (paymentId: string, payerId: string) => {
+  const verifyPayPalPayment = async (orderId: string, payerId?: string) => {
     setLoading(true);
     
     try {
@@ -113,72 +133,59 @@ export function usePayment() {
         throw new Error('Not authenticated');
       }
 
-      const pendingTier = sessionStorage.getItem('pending_tier') as SubscriptionTier;
-      const pendingUserId = sessionStorage.getItem('pending_user_id');
-      
-      // Validate tier
-      if (!pendingTier || (pendingTier !== 'premium_10' && pendingTier !== 'premium_100')) {
-        throw new Error('Invalid subscription tier');
+      // Get payment intent ID from sessionStorage
+      const paymentIntentId = sessionStorage.getItem('payment_intent_id');
+
+      if (!orderId) {
+        throw new Error('Missing payment order ID');
       }
 
-      // Validate user ID matches
-      if (!pendingUserId || pendingUserId !== user?.id) {
-        throw new Error('User ID mismatch. Please try again.');
+      // Call Edge Function for server-side verification
+      const { data: { session: authSession } } = await supabase.auth.getSession();
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const functionUrl = `${supabaseUrl}/functions/v1/verify-paypal-payment`;
+
+      const response = await fetch(functionUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authSession?.access_token}`,
+          'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        },
+        body: JSON.stringify({
+          orderId,
+          paymentIntentId,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to verify payment');
       }
 
-      // For production, you should verify the payment with PayPal's API here
-      // Example: Call PayPal API to verify paymentId and amount
-      // For now, we'll update the subscription based on sessionStorage data
-      
-      // Update user profile with new subscription tier
-      // This properly handles Plus tier (premium_100) subscriptions
-      const paypalInfo = paymentId !== 'manual' 
-        ? `paypal_${paymentId}${payerId ? `_${payerId}` : ''}` 
-        : `paypal_manual_${Date.now()}`;
-      
-      const { data, error } = await supabase
-        .from('profiles')
-        .update({ 
-          subscription_tier: pendingTier, // 'premium_10' or 'premium_100'
-          // Store PayPal transaction info in stripe_customer_id field (repurpose it)
-          // Format: 'paypal_{paymentId}_{payerId}' for proper tracking
-          stripe_customer_id: paypalInfo,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('user_id', pendingUserId)
-        .select()
-        .single();
+      const result = await response.json();
 
-      if (error) {
-        console.error('Database update error:', error);
-        // Check if it's a constraint violation (wrong tier values)
-        if (error.message.includes('check') || error.message.includes('constraint')) {
-          throw new Error(`Database constraint error: The subscription tier '${pendingTier}' may not be allowed. Please run the database migration to update tier constraints.`);
-        }
-        throw new Error(`Failed to update subscription: ${error.message}`);
-      }
-
-      // Verify the update was successful
-      if (!data || data.subscription_tier !== pendingTier) {
-        throw new Error('Subscription update verification failed');
+      if (!result.success) {
+        throw new Error(result.error || 'Payment verification failed');
       }
 
       // Refresh user profile to get updated subscription
       await refreshProfile();
       
       // Clear stored data
+      sessionStorage.removeItem('payment_intent_id');
       sessionStorage.removeItem('pending_tier');
       sessionStorage.removeItem('pending_user_id');
       
       // Show success message with tier info
-      const tierInfo = SUBSCRIPTION_TIERS[pendingTier];
+      const tierInfo = SUBSCRIPTION_TIERS[result.subscription_tier as SubscriptionTier];
       toast({
         title: 'Subscription Activated!',
-        description: `Your ${tierInfo.name} plan has been successfully activated. You can now track up to ${tierInfo.limit} people.`,
+        description: `Your ${tierInfo.name} plan has been successfully activated. You can now track up to ${tierInfo.limit} people.${result.receipt_number ? ` Receipt: ${result.receipt_number}` : ''}`,
       });
       
       setLoading(false);
-      return { success: true, tier: pendingTier, data };
+      return { success: true, tier: result.subscription_tier, receipt_number: result.receipt_number };
     } catch (error) {
       console.error('Error verifying PayPal payment:', error);
       setLoading(false);
@@ -238,8 +245,9 @@ export function usePayment() {
   /**
    * Manually verify PayPal payment (for PayPal.me links that don't redirect back)
    * This allows users to manually confirm payment after completing PayPal.me transaction
+   * Now uses server-side verification with extended timeout (24 hours)
    */
-  const manualVerifyPayment = async () => {
+  const manualVerifyPayment = async (orderId?: string) => {
     if (!user) {
       toast({
         variant: 'destructive',
@@ -252,81 +260,56 @@ export function usePayment() {
     setLoading(true);
 
     try {
-      const pendingTier = sessionStorage.getItem('pending_tier') as SubscriptionTier;
-      const pendingUserId = sessionStorage.getItem('pending_user_id');
-      const pendingPrice = sessionStorage.getItem('pending_price');
-      const pendingTimestamp = sessionStorage.getItem('pending_timestamp');
+      const paymentIntentId = sessionStorage.getItem('payment_intent_id');
 
-      if (!pendingTier || !pendingUserId) {
+      if (!paymentIntentId && !orderId) {
         throw new Error('No pending payment found. Please complete the payment process again.');
       }
 
-      // Validate tier (especially for Plus tier - premium_100)
-      if (pendingTier !== 'premium_10' && pendingTier !== 'premium_100') {
-        throw new Error('Invalid subscription tier. Please select Standard or Plus plan.');
+      // If orderId provided, verify directly
+      if (orderId) {
+        return await verifyPayPalPayment(orderId);
       }
 
-      // Special validation for Plus tier (premium_100)
-      if (pendingTier === 'premium_100') {
-        const tierInfo = SUBSCRIPTION_TIERS.premium_100;
-        if (!tierInfo) {
-          throw new Error('Plus tier information not found. Please contact support.');
-        }
-        if (tierInfo.price !== 5) {
-          console.warn('Plus tier validation: Expected price $5, but tier info shows different price');
-        }
-        // Verify Plus tier allows 100 people
-        if (tierInfo.limit !== 100) {
-          console.warn('Plus tier validation: Expected limit 100, but tier info shows different limit');
-        }
-      }
+      // Otherwise, check payment intent expiration (24 hours)
+      if (paymentIntentId) {
+        const { data: paymentIntent, error: intentError } = await supabase
+          .from('payment_intents')
+          .select('*')
+          .eq('id', paymentIntentId)
+          .eq('user_id', user.id)
+          .single();
 
-      // Check if payment is recent (within 1 hour)
-      if (pendingTimestamp) {
-        const paymentTime = new Date(pendingTimestamp);
+        if (intentError || !paymentIntent) {
+          throw new Error('Payment intent not found. Please start a new payment.');
+        }
+
+        // Check if expired (24 hours)
+        const expiresAt = new Date(paymentIntent.expires_at);
         const now = new Date();
-        const hoursDiff = (now.getTime() - paymentTime.getTime()) / (1000 * 60 * 60);
         
-        if (hoursDiff > 1) {
+        if (now > expiresAt) {
           throw new Error('Payment verification expired. Please start a new payment.');
         }
+
+        // Check if already completed
+        if (paymentIntent.status === 'completed') {
+          await refreshProfile();
+          toast({
+            title: 'Payment Already Verified',
+            description: 'This payment has already been processed.',
+          });
+          setLoading(false);
+          return { success: true, tier: paymentIntent.subscription_tier };
+        }
+
+        // If payment intent has PayPal order ID, verify it
+        if (paymentIntent.paypal_order_id) {
+          return await verifyPayPalPayment(paymentIntent.paypal_order_id, paymentIntent.paypal_payer_id || undefined);
+        }
       }
 
-      // Update subscription
-      const { data, error } = await supabase
-        .from('profiles')
-        .update({ 
-          subscription_tier: pendingTier,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('user_id', pendingUserId)
-        .select()
-        .single();
-
-      if (error) {
-        throw new Error(`Failed to update subscription: ${error.message}`);
-      }
-
-      if (!data || data.subscription_tier !== pendingTier) {
-        throw new Error('Subscription update verification failed');
-      }
-
-      await refreshProfile();
-      
-      // Clear stored data
-      sessionStorage.removeItem('pending_tier');
-      sessionStorage.removeItem('pending_user_id');
-      sessionStorage.removeItem('pending_price');
-      sessionStorage.removeItem('pending_timestamp');
-      
-      const tierInfo = SUBSCRIPTION_TIERS[pendingTier];
-      toast({
-        title: 'Payment Verified!',
-        description: `Your ${tierInfo.name} plan has been activated. You can now track up to ${tierInfo.limit} people.`,
-      });
-      
-      setLoading(false);
-      return { success: true, tier: pendingTier };
+      throw new Error('Unable to verify payment. Please provide PayPal order ID or start a new payment.');
     } catch (error) {
       console.error('Error manually verifying payment:', error);
       setLoading(false);
