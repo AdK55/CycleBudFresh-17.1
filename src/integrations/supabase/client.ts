@@ -5,6 +5,39 @@ import type { Database } from './types';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
+// Validate configuration
+if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+  throw new Error('Missing Supabase configuration. Please check your .env file.');
+}
+
+// Extract project ID from URL and validate it matches the API key
+try {
+  const urlMatch = SUPABASE_URL.match(/https:\/\/([^.]+)\.supabase\.co/);
+  const projectIdFromUrl = urlMatch ? urlMatch[1] : null;
+  
+  // Decode JWT to get project ID from API key
+  const keyParts = SUPABASE_PUBLISHABLE_KEY.split('.');
+  if (keyParts.length === 3) {
+    const payload = JSON.parse(atob(keyParts[1].replace(/-/g, '+').replace(/_/g, '/')));
+    const projectIdFromKey = payload.ref;
+    
+    if (projectIdFromUrl && projectIdFromKey && projectIdFromUrl !== projectIdFromKey) {
+      console.error('⚠️ Supabase Configuration Mismatch:', {
+        urlProjectId: projectIdFromUrl,
+        keyProjectId: projectIdFromKey,
+        message: 'Project ID in URL does not match API key. This will cause authentication failures.'
+      });
+      // Don't throw in production to avoid breaking the app, but log the error
+      if (import.meta.env.DEV) {
+        console.warn('Fix: Update .env file to match project IDs');
+      }
+    }
+  }
+} catch (error) {
+  // Silently fail validation if we can't parse the key
+  console.warn('Could not validate Supabase configuration:', error);
+}
+
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 

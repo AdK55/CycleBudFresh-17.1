@@ -122,7 +122,7 @@ Write-Host "     - Standard Plan ($1/month)" -ForegroundColor White
 Write-Host "     - Plus Plan ($5/month)" -ForegroundColor White
 Write-Host ""
 Write-Host "  3. Stripe Webhook (Dashboard → Webhooks)" -ForegroundColor White
-Write-Host "     - URL: https://payxoaijlkvosfivrzqt.supabase.co/functions/v1/stripe-webhook" -ForegroundColor White
+Write-Host "     - URL: https://tzejojjfpfnarmkfbimt.supabase.co/functions/v1/stripe-webhook" -ForegroundColor White
 Write-Host ""
 Write-Host "Next Steps:" -ForegroundColor Yellow
 Write-Host "  1. Restart dev server: npm run dev" -ForegroundColor White

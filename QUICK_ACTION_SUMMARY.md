@@ -5,10 +5,9 @@
 1. **Missing Stripe Key in .env** ✅ **FIXED**
    - Added `VITE_STRIPE_PUBLISHABLE_KEY` to `.env` file
 
-2. **Supabase Project ID Mismatch** ⚠️ **NOTE**
-   - Documentation references: `tzejojjfpfnarmkfbimt`
-   - Actual .env file has: `payxoaijlkvosfivrzqt`
-   - **Action:** Verify which project is correct and update documentation or .env accordingly
+2. **Supabase Project ID** ✅ **VERIFIED**
+   - Project ID: `tzejojjfpfnarmkfbimt`
+   - Project URL: `https://tzejojjfpfnarmkfbimt.supabase.co`
 
 ## ✅ What's Complete
 
@@ -46,7 +45,7 @@ supabase functions list
 **If missing, deploy:**
 ```bash
 supabase login
-supabase link --project-ref payxoaijlkvosfivrzqt  # Use your actual project ref
+supabase link --project-ref tzejojjfpfnarmkfbimt  # Use your actual project ref
 supabase functions deploy create-checkout-session
 supabase functions deploy verify-checkout-session
 supabase functions deploy stripe-webhook
@@ -62,7 +61,7 @@ Verify products exist in Stripe Dashboard:
 
 ### 4. Stripe Webhook (CRITICAL)
 Verify webhook is configured:
-- Endpoint: `https://payxoaijlkvosfivrzqt.supabase.co/functions/v1/stripe-webhook`
+- Endpoint: `https://tzejojjfpfnarmkfbimt.supabase.co/functions/v1/stripe-webhook`
 - Events: checkout.session.completed, customer.subscription.updated, customer.subscription.deleted, invoice.payment_succeeded, invoice.payment_failed
 
 **Check:** Stripe Dashboard → Webhooks

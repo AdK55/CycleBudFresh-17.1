@@ -25,14 +25,14 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_live_51SefhhQj0QtYmcVfs71Rp2GmkZHRaxRoJn1sEErEu0h
 
 ### Verification Steps:
 1. Go to: https://supabase.com/dashboard
-2. Select your project: **payxoaijlkvosfivrzqt** (or verify correct project)
+2. Select your project: **tzejojjfpfnarmkfbimt** (or verify correct project)
 3. Navigate to: **Project Settings** → **Edge Functions** → **Secrets**
 4. Verify all 4 secrets are listed and have values
 
 ### If Missing, Set via CLI:
 ```bash
 supabase login
-supabase link --project-ref payxoaijlkvosfivrzqt
+supabase link --project-ref tzejojjfpfnarmkfbimt
 supabase secrets set STRIPE_SECRET_KEY=sk_live_...
 supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...
 supabase secrets set STRIPE_PRICE_ID_PREMIUM_10=price_...
@@ -46,7 +46,7 @@ supabase secrets set STRIPE_PRICE_ID_PREMIUM_30=price_...
 ### Check Deployment Status:
 ```bash
 supabase login
-supabase link --project-ref payxoaijlkvosfivrzqt
+supabase link --project-ref tzejojjfpfnarmkfbimt
 supabase functions list
 ```
 
@@ -111,7 +111,7 @@ supabase functions logs stripe-webhook --limit 10
 **Action Required:** Manual verification in Stripe Dashboard
 
 ### Required Configuration:
-- **Endpoint URL:** `https://payxoaijlkvosfivrzqt.supabase.co/functions/v1/stripe-webhook`
+- **Endpoint URL:** `https://tzejojjfpfnarmkfbimt.supabase.co/functions/v1/stripe-webhook`
 - **Events to Listen:**
   - `checkout.session.completed`
   - `customer.subscription.updated`
@@ -122,7 +122,7 @@ supabase functions logs stripe-webhook --limit 10
 ### Verification Steps:
 1. Go to: https://dashboard.stripe.com/webhooks
 2. Ensure you're in **Live mode**
-3. Look for endpoint: `https://payxoaijlkvosfivrzqt.supabase.co/functions/v1/stripe-webhook`
+3. Look for endpoint: `https://tzejojjfpfnarmkfbimt.supabase.co/functions/v1/stripe-webhook`
 4. Verify all 5 events are selected
 5. Click on the webhook to view details
 6. **Copy the Signing secret** (starts with `whsec_`)
@@ -130,7 +130,7 @@ supabase functions logs stripe-webhook --limit 10
 
 ### If Missing, Create:
 1. Click **"Add endpoint"**
-2. Enter URL: `https://payxoaijlkvosfivrzqt.supabase.co/functions/v1/stripe-webhook`
+2. Enter URL: `https://tzejojjfpfnarmkfbimt.supabase.co/functions/v1/stripe-webhook`
 3. Click **"Select events"**
 4. Select the 5 events listed above
 5. Click **"Add endpoint"**
@@ -150,13 +150,13 @@ supabase functions logs stripe-webhook --limit 10
 **Issue Found:** Project ID mismatch
 
 - **Documentation references:** `tzejojjfpfnarmkfbimt`
-- **Your .env file has:** `payxoaijlkvosfivrzqt`
+- **Your .env file has:** `tzejojjfpfnarmkfbimt`
 
 ### Action Required:
 1. Verify which project is correct:
    - Check Supabase Dashboard for your active project
    - Verify the project URL matches your `.env` file
-2. If `payxoaijlkvosfivrzqt` is correct:
+2. If `tzejojjfpfnarmkfbimt` is correct:
    - Update all documentation to use this project ID
    - Update webhook URL in Stripe to use this project ID
 3. If `tzejojjfpfnarmkfbimt` is correct:
@@ -164,11 +164,11 @@ supabase functions logs stripe-webhook --limit 10
    - Update all references accordingly
 
 ### Current Configuration:
-Based on your `.env` file, use: **payxoaijlkvosfivrzqt**
+Based on your `.env` file, use: **tzejojjfpfnarmkfbimt**
 
 **Webhook URL should be:**
 ```
-https://payxoaijlkvosfivrzqt.supabase.co/functions/v1/stripe-webhook
+https://tzejojjfpfnarmkfbimt.supabase.co/functions/v1/stripe-webhook
 ```
 
 ---
@@ -262,7 +262,7 @@ Before considering the system ready:
 - [ ] Stripe Webhook configured with correct URL
 - [ ] Webhook events selected (5 events)
 - [ ] Webhook secret matches Supabase Secret
-- [ ] Project ID verified (payxoaijlkvosfivrzqt vs tzejojjfpfnarmkfbimt)
+- [ ] Project ID verified (tzejojjfpfnarmkfbimt vs tzejojjfpfnarmkfbimt)
 - [ ] End-to-end payment flow tested
 - [ ] Webhook processing verified
 - [ ] No errors in logs
@@ -277,7 +277,7 @@ supabase --version
 
 # Login and link project
 supabase login
-supabase link --project-ref payxoaijlkvosfivrzqt
+supabase link --project-ref tzejojjfpfnarmkfbimt
 
 # List functions
 supabase functions list

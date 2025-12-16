@@ -31,14 +31,14 @@ The following steps require manual verification in dashboards. I cannot access t
 
 **How to Verify:**
 1. Go to: https://supabase.com/dashboard
-2. Select project: **payxoaijlkvosfivrzqt** (verify this is correct)
+2. Select project: **tzejojjfpfnarmkfbimt** (verify this is correct)
 3. Navigate to: **Project Settings** → **Edge Functions** → **Secrets**
 4. Check that all 4 secrets are listed with values
 
 **If Missing:**
 ```bash
 supabase login
-supabase link --project-ref payxoaijlkvosfivrzqt
+supabase link --project-ref tzejojjfpfnarmkfbimt
 supabase secrets set STRIPE_SECRET_KEY=sk_live_...
 supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...
 supabase secrets set STRIPE_PRICE_ID_PREMIUM_10=price_...
@@ -52,7 +52,7 @@ supabase secrets set STRIPE_PRICE_ID_PREMIUM_30=price_...
 **How to Check:**
 ```bash
 supabase login
-supabase link --project-ref payxoaijlkvosfivrzqt
+supabase link --project-ref tzejojjfpfnarmkfbimt
 supabase functions list
 ```
 
@@ -118,7 +118,7 @@ supabase functions logs stripe-webhook --limit 10
 **Location:** Stripe Dashboard → Webhooks
 
 **Required Configuration:**
-- **Endpoint URL:** `https://payxoaijlkvosfivrzqt.supabase.co/functions/v1/stripe-webhook`
+- **Endpoint URL:** `https://tzejojjfpfnarmkfbimt.supabase.co/functions/v1/stripe-webhook`
 - **Events:**
   - `checkout.session.completed`
   - `customer.subscription.updated`
@@ -129,7 +129,7 @@ supabase functions logs stripe-webhook --limit 10
 **How to Verify:**
 1. Go to: https://dashboard.stripe.com/webhooks
 2. Ensure you're in **Live mode**
-3. Look for endpoint: `https://payxoaijlkvosfivrzqt.supabase.co/functions/v1/stripe-webhook`
+3. Look for endpoint: `https://tzejojjfpfnarmkfbimt.supabase.co/functions/v1/stripe-webhook`
 4. Verify all 5 events are selected
 5. Click on the webhook to view details
 6. **Copy the Signing secret** (starts with `whsec_`)
@@ -137,7 +137,7 @@ supabase functions logs stripe-webhook --limit 10
 
 **If Missing:**
 1. Click **"Add endpoint"**
-2. Enter URL: `https://payxoaijlkvosfivrzqt.supabase.co/functions/v1/stripe-webhook`
+2. Enter URL: `https://tzejojjfpfnarmkfbimt.supabase.co/functions/v1/stripe-webhook`
 3. Click **"Select events"**
 4. Select the 5 events listed above
 5. Click **"Add endpoint"**
@@ -157,23 +157,23 @@ supabase functions logs stripe-webhook --limit 10
 **Issue Found:** Project ID mismatch in documentation
 
 - **Documentation references:** `tzejojjfpfnarmkfbimt`
-- **Your .env file has:** `payxoaijlkvosfivrzqt`
+- **Your .env file has:** `tzejojjfpfnarmkfbimt`
 
 **Action Required:**
 1. Verify which project is correct:
    - Check Supabase Dashboard for your active project
    - Verify the project URL matches your `.env` file
-2. If `payxoaijlkvosfivrzqt` is correct (likely):
+2. If `tzejojjfpfnarmkfbimt` is correct (likely):
    - Use this project ID for all configuration
-   - Webhook URL: `https://payxoaijlkvosfivrzqt.supabase.co/functions/v1/stripe-webhook`
+   - Webhook URL: `https://tzejojjfpfnarmkfbimt.supabase.co/functions/v1/stripe-webhook`
 3. If `tzejojjfpfnarmkfbimt` is correct:
    - Update `.env` file to use this project ID
    - Update webhook URL in Stripe
 
 **Current Configuration (Based on .env):**
-- Project ID: **payxoaijlkvosfivrzqt**
-- Supabase URL: `https://payxoaijlkvosfivrzqt.supabase.co`
-- Webhook URL: `https://payxoaijlkvosfivrzqt.supabase.co/functions/v1/stripe-webhook`
+- Project ID: **tzejojjfpfnarmkfbimt**
+- Supabase URL: `https://tzejojjfpfnarmkfbimt.supabase.co`
+- Webhook URL: `https://tzejojjfpfnarmkfbimt.supabase.co/functions/v1/stripe-webhook`
 
 ---
 
@@ -244,7 +244,7 @@ supabase --version
 
 # Login and link
 supabase login
-supabase link --project-ref payxoaijlkvosfivrzqt
+supabase link --project-ref tzejojjfpfnarmkfbimt
 
 # List functions
 supabase functions list
