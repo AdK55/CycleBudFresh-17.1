@@ -1,27 +1,73 @@
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useAuth } from '@/hooks/useAuth';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { usePayment } from '@/hooks/usePayment';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { NotificationsSection } from '@/components/settings/NotificationsSection';
-import { LogOut, FileText, Shield } from 'lucide-react';
+import { LogOut, FileText, Shield, CreditCard, Calendar, XCircle, CheckCircle2, AlertCircle, ArrowUpDown, Settings2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { SUBSCRIPTION_TIERS } from '@/lib/cycle-utils';
+import { format } from 'date-fns';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 export default function Settings() {
   const { user, profile, signOut, loading } = useAuth();
+  const { cancelSubscription, updateSubscription, createCustomerPortalSession, loading: paymentLoading } = usePayment();
+  const { toast } = useToast();
+  const navigate = useNavigate();
   const [termsOpen, setTermsOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [immediateCancel, setImmediateCancel] = useState(false);
+  const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
+  // Load payment history
+  useEffect(() => {
+    if (user) {
+      loadPaymentHistory();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  const loadPaymentHistory = async () => {
+    setLoadingHistory(true);
+    try {
+      const { data, error } = await supabase
+        .from('payment_transactions')
+        .select('*')
+        .eq('user_id', user?.id)
+        .order('created_at', { ascending: false })
+        .limit(20);
+
+      if (error) throw error;
+      setPaymentHistory(data || []);
+    } catch (error) {
+      console.error('Error loading payment history:', error);
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
+  const handleCancelSubscription = async (immediate: boolean) => {
+    try {
+      await cancelSubscription(immediate);
+      setCancelDialogOpen(false);
+    } catch (error) {
+      // Error handled in hook
+    }
+  };
 
   if (loading) return <div className="min-h-screen bg-background" />;
   if (!user) return <Navigate to="/auth" replace />;
 
-  const tierLabels: Record<string, string> = { 
-    free: 'Free (1 person)', 
-    premium_10: 'Standard - $1/mo (Up to 10 people)', 
-    premium_100: 'Plus - $5/mo (Up to 30 people)',
-    forever: 'Forever - $69 one-time (Up to 10 people)'
-  };
+  const currentTier = profile?.subscription_tier || 'free';
+  const tierInfo = SUBSCRIPTION_TIERS[currentTier as keyof typeof SUBSCRIPTION_TIERS];
+  const isPaidTier = currentTier !== 'free';
+  const isOneTime = tierInfo?.isOneTime;
 
   return (
     <AppLayout>
@@ -31,21 +77,129 @@ export default function Settings() {
         <NotificationsSection />
 
         <Card className="glass">
-          <CardHeader><CardTitle>Account</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle>Account</CardTitle>
+            <CardDescription>Manage your account and subscription</CardDescription>
+          </CardHeader>
           <CardContent className="space-y-4">
             <div>
               <p className="text-sm text-muted-foreground">Email</p>
-              <p>{user.email}</p>
+              <p className="font-medium">{user.email}</p>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Subscription</p>
-              <p>{tierLabels[profile?.subscription_tier || 'free']}</p>
+              <p className="text-sm text-muted-foreground mb-1">Subscription</p>
+              <div className="space-y-1">
+                <p className="font-medium">{tierInfo?.name} Plan</p>
+                <p className="text-sm text-muted-foreground">
+                  {tierInfo?.description} • ${tierInfo?.price}
+                  {isOneTime ? ' one-time' : '/month'}
+                </p>
+                {profile?.subscription_status && (
+                  <div className="flex items-center gap-2 text-sm">
+                    {profile.subscription_status === 'active' && (
+                      <span className="flex items-center gap-1 text-green-600">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Active
+                      </span>
+                    )}
+                    {profile.subscription_status === 'past_due' && (
+                      <span className="flex items-center gap-1 text-yellow-600">
+                        <AlertCircle className="h-3 w-3" />
+                        Past Due
+                      </span>
+                    )}
+                    {profile.subscription_status === 'canceled' && (
+                      <span className="flex items-center gap-1 text-red-600">
+                        <XCircle className="h-3 w-3" />
+                        Canceled
+                      </span>
+                    )}
+                  </div>
+                )}
+                {profile?.subscription_current_period_end && !isOneTime && (
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Calendar className="h-3 w-3" />
+                    Renews: {format(new Date(profile.subscription_current_period_end), 'MMM d, yyyy')}
+                  </p>
+                )}
+                {profile?.subscription_cancel_at_period_end && (
+                  <p className="text-xs text-yellow-600">
+                    Will cancel at period end
+                  </p>
+                )}
+              </div>
             </div>
+            {isPaidTier && !isOneTime && (
+              <div className="pt-2 border-t space-y-2">
+                {currentTier === 'premium_10' && (
+                  <Button 
+                    variant="default" 
+                    onClick={async () => {
+                      try {
+                        await updateSubscription('premium_100');
+                      } catch (error) {
+                        // Error handled in hook
+                      }
+                    }}
+                    className="w-full"
+                    disabled={paymentLoading}
+                  >
+                    <ArrowUpDown className="h-4 w-4 mr-2" />
+                    Upgrade to Plus
+                  </Button>
+                )}
+                {currentTier === 'premium_100' && (
+                  <Button 
+                    variant="outline" 
+                    onClick={async () => {
+                      try {
+                        await updateSubscription('premium_10');
+                      } catch (error) {
+                        // Error handled in hook
+                      }
+                    }}
+                    className="w-full"
+                    disabled={paymentLoading}
+                  >
+                    <ArrowUpDown className="h-4 w-4 mr-2" />
+                    Downgrade to Standard
+                  </Button>
+                )}
+                <Button 
+                  variant="outline" 
+                  onClick={() => createCustomerPortalSession()}
+                  className="w-full"
+                  disabled={paymentLoading}
+                >
+                  <Settings2 className="h-4 w-4 mr-2" />
+                  Manage Payment Methods
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={() => setCancelDialogOpen(true)}
+                  className="w-full"
+                  disabled={paymentLoading}
+                >
+                  Cancel Subscription
+                </Button>
+              </div>
+            )}
+            {!isPaidTier && (
+              <div className="pt-2 border-t">
+                <Button 
+                  variant="default" 
+                  onClick={() => navigate('/dashboard')}
+                  className="w-full"
+                >
+                  Upgrade Plan
+                </Button>
+              </div>
+            )}
             <div className="pt-4 border-t">
               <Button 
                 variant="destructive" 
                 onClick={signOut}
-                className="gap-2"
+                className="gap-2 w-full"
                 aria-label="Sign out of your account"
               >
                 <LogOut className="h-4 w-4" />
@@ -54,6 +208,67 @@ export default function Settings() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Payment History */}
+        {isPaidTier && (
+          <Card className="glass">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CreditCard className="h-5 w-5" />
+                Payment History
+              </CardTitle>
+              <CardDescription>View your past payments and receipts</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {loadingHistory ? (
+                <p className="text-sm text-muted-foreground">Loading...</p>
+              ) : paymentHistory.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No payment history found</p>
+              ) : (
+                <div className="space-y-3">
+                  {paymentHistory.map((payment) => (
+                    <div key={payment.id} className="p-3 border rounded-lg">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <p className="font-medium">
+                            {SUBSCRIPTION_TIERS[payment.subscription_tier as keyof typeof SUBSCRIPTION_TIERS]?.name || payment.subscription_tier}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {format(new Date(payment.created_at), 'MMM d, yyyy')}
+                          </p>
+                          {payment.receipt_number && (
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Receipt: {payment.receipt_number}
+                            </p>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <p className="font-semibold">
+                            ${payment.amount.toFixed(2)} {payment.currency?.toUpperCase()}
+                          </p>
+                          <div className="flex items-center justify-end gap-1 mt-1">
+                            {payment.status === 'completed' && (
+                              <span className="text-xs text-green-600 flex items-center gap-1">
+                                <CheckCircle2 className="h-3 w-3" />
+                                Paid
+                              </span>
+                            )}
+                            {payment.status === 'failed' && (
+                              <span className="text-xs text-red-600 flex items-center gap-1">
+                                <XCircle className="h-3 w-3" />
+                                Failed
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         <Card className="glass">
           <CardHeader><CardTitle>Legal</CardTitle></CardHeader>
@@ -197,6 +412,71 @@ export default function Settings() {
                   by the then current version of these Terms and Conditions.
                 </p>
               </section>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Cancel Subscription Dialog */}
+        <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+          <DialogContent className="glass">
+            <DialogHeader>
+              <DialogTitle>Cancel Subscription</DialogTitle>
+              <DialogDescription>
+                Choose how you'd like to cancel your subscription
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="p-4 border rounded-lg">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="radio"
+                    checked={!immediateCancel}
+                    onChange={() => setImmediateCancel(false)}
+                    className="mt-1"
+                  />
+                  <div>
+                    <p className="font-medium">Cancel at period end (Recommended)</p>
+                    <p className="text-sm text-muted-foreground">
+                      Continue using premium features until {profile?.subscription_current_period_end 
+                        ? format(new Date(profile.subscription_current_period_end), 'MMM d, yyyy')
+                        : 'the end of your billing period'}. No refunds.
+                    </p>
+                  </div>
+                </label>
+              </div>
+              <div className="p-4 border rounded-lg">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="radio"
+                    checked={immediateCancel}
+                    onChange={() => setImmediateCancel(true)}
+                    className="mt-1"
+                  />
+                  <div>
+                    <p className="font-medium">Cancel immediately</p>
+                    <p className="text-sm text-muted-foreground">
+                      Cancel now and lose access immediately. No refunds.
+                    </p>
+                  </div>
+                </label>
+              </div>
+              <div className="flex gap-2 pt-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setCancelDialogOpen(false)}
+                  className="flex-1"
+                >
+                  Keep Subscription
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={() => handleCancelSubscription(immediateCancel)}
+                  disabled={paymentLoading}
+                  className="flex-1"
+                >
+                  {paymentLoading ? 'Canceling...' : 'Confirm Cancellation'}
+                </Button>
+              </div>
             </div>
           </DialogContent>
         </Dialog>

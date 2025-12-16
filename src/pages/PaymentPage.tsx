@@ -9,6 +9,7 @@ import { SUBSCRIPTION_TIERS, SubscriptionTier } from '@/lib/cycle-utils';
 import { Navigate } from 'react-router-dom';
 import { ArrowLeft, Lock, Check, Loader2, CreditCard, Shield, Smartphone, Wallet } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { TestModeBanner } from '@/components/payment/TestModeBanner';
 
 export default function PaymentPage() {
   const [searchParams] = useSearchParams();
@@ -52,7 +53,10 @@ export default function PaymentPage() {
           }, 2000);
         })
         .catch((err: any) => {
-          setError(err.message || 'Failed to verify payment. Please contact support if you were charged.');
+          const errorMessage = err.message || 'Failed to verify payment. Please contact support if you were charged.';
+          setError(errorMessage);
+          // Store session ID for retry
+          sessionStorage.setItem('pending_verification', JSON.stringify({ sessionId, tier }));
         });
     }
   }, [searchParams, navigate, verifyCheckoutSession, selectedTier]);
@@ -113,6 +117,8 @@ export default function PaymentPage() {
     <AppLayout>
       <div className="min-h-screen p-6">
         <div className="max-w-4xl mx-auto">
+          <TestModeBanner />
+          
           <Button
             variant="ghost"
             onClick={() => navigate('/dashboard')}
@@ -227,8 +233,33 @@ export default function PaymentPage() {
                 </div>
 
                 {error && (
-                  <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20">
+                  <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 space-y-2">
                     <p className="text-sm text-destructive">{error}</p>
+                    {searchParams.get('session_id') && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={async () => {
+                          const sessionId = searchParams.get('session_id');
+                          const tier = searchParams.get('tier') as SubscriptionTier;
+                          if (sessionId && tier) {
+                            setError(null);
+                            try {
+                              await verifyCheckoutSession(sessionId);
+                              setSuccess(true);
+                              setTimeout(() => {
+                                navigate('/dashboard');
+                              }, 2000);
+                            } catch (err: any) {
+                              setError(err.message || 'Retry failed. Please contact support.');
+                            }
+                          }
+                        }}
+                        className="w-full"
+                      >
+                        Retry Verification
+                      </Button>
+                    )}
                   </div>
                 )}
 

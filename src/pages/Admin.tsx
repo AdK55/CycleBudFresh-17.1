@@ -10,6 +10,7 @@ import { RefreshCw, Download, Users, DollarSign, TrendingUp, Calendar } from 'lu
 import { format, endOfWeek, eachWeekOfInterval } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { PaymentAnalytics } from './admin/PaymentAnalytics';
 
 interface UserProfile {
   id: string;
@@ -578,6 +579,7 @@ export default function Admin() {
           <TabsList>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="payments">Payments</TabsTrigger>
+            <TabsTrigger value="analytics">Payment Analytics</TabsTrigger>
             <TabsTrigger value="weekly">Weekly Statistics</TabsTrigger>
           </TabsList>
 
@@ -989,6 +991,10 @@ export default function Admin() {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="analytics" className="space-y-6">
+            <PaymentAnalytics />
           </TabsContent>
 
           <TabsContent value="weekly" className="space-y-6">

@@ -32,6 +32,15 @@ export function getStripeConfig(): StripeConfig | null {
 }
 
 /**
+ * Checks if Stripe is in test mode
+ * @returns True if using test keys
+ */
+export function isStripeTestMode(): boolean {
+  const config = getStripeConfig();
+  return config?.environment === 'test';
+}
+
+/**
  * Loads Stripe JavaScript SDK dynamically
  * @returns Promise that resolves when SDK is loaded
  */

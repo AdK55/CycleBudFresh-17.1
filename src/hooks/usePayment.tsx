@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { useToast } from './use-toast';
 import { SubscriptionTier, SUBSCRIPTION_TIERS } from '@/lib/cycle-utils';
+import { retryWithBackoff, isRetryableError } from '@/lib/retry-utils';
 
 /**
  * Payment hook for handling subscriptions via Stripe
@@ -125,18 +126,35 @@ export function usePayment() {
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
       const functionUrl = `${supabaseUrl}/functions/v1/verify-checkout-session?session_id=${sessionId}`;
 
-      const response = await fetch(functionUrl, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${authSession?.access_token}`,
-          'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      // Use retry logic for verification (may fail due to network issues)
+      const response = await retryWithBackoff(
+        async () => {
+          const res = await fetch(functionUrl, {
+            method: 'GET',
+            headers: {
+              'Authorization': `Bearer ${authSession?.access_token}`,
+              'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+            },
+          });
+          
+          if (!res.ok) {
+            const errorData = await res.json().catch(() => ({ error: 'Network error' }));
+            const error = new Error(errorData.error || 'Failed to verify payment');
+            // Only retry if it's a retryable error (network/server issues)
+            if (isRetryableError(error) || res.status >= 500) {
+              throw error;
+            }
+            // Non-retryable errors (like 400, 401) should fail immediately
+            throw error;
+          }
+          
+          return res;
         },
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to verify payment');
-      }
+        {
+          maxAttempts: 3,
+          initialDelay: 1000,
+        }
+      );
 
       const result = await response.json();
 
@@ -171,8 +189,9 @@ export function usePayment() {
   /**
    * Cancel subscription
    * This calls the cancel-subscription Edge Function
+   * @param immediate - If true, cancel immediately. If false, cancel at period end (default)
    */
-  const cancelSubscription = async () => {
+  const cancelSubscription = async (immediate: boolean = false) => {
     if (!user) return;
 
     setLoading(true);
@@ -197,6 +216,7 @@ export function usePayment() {
         },
         body: JSON.stringify({
           userId: user.id,
+          immediate,
         }),
       });
 
@@ -205,11 +225,14 @@ export function usePayment() {
         throw new Error(errorData.error || 'Failed to cancel subscription');
       }
 
+      const result = await response.json();
       await refreshProfile();
       
       toast({
         title: 'Subscription canceled',
-        description: 'Your subscription has been canceled. You can continue using premium features until the end of your billing period.',
+        description: immediate 
+          ? 'Your subscription has been canceled. Access has ended immediately.'
+          : result.message || 'Your subscription will be canceled at the end of your billing period. You can continue using premium features until then.',
       });
     } catch (error) {
       console.error('Error canceling subscription:', error);
@@ -218,7 +241,127 @@ export function usePayment() {
         title: 'Error',
         description: error instanceof Error ? error.message : 'Failed to cancel subscription. Please try again.',
       });
+      throw error;
     } finally {
+      setLoading(false);
+    }
+  };
+
+  /**
+   * Update subscription (upgrade/downgrade)
+   * This calls the update-subscription Edge Function
+   * @param newTier - The tier to change to (premium_10 or premium_100)
+   */
+  const updateSubscription = async (newTier: 'premium_10' | 'premium_100') => {
+    if (!user) return;
+
+    setLoading(true);
+
+    try {
+      const session = await supabase.auth.getSession();
+      
+      if (!session.data.session) {
+        throw new Error('Not authenticated');
+      }
+
+      // Call Edge Function to update subscription
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const functionUrl = `${supabaseUrl}/functions/v1/update-subscription`;
+
+      const response = await fetch(functionUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.data.session.access_token}`,
+          'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        },
+        body: JSON.stringify({
+          userId: user.id,
+          newTier,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to update subscription');
+      }
+
+      const result = await response.json();
+      await refreshProfile();
+      
+      const tierInfo = SUBSCRIPTION_TIERS[newTier];
+      toast({
+        title: 'Subscription Updated',
+        description: `Your subscription has been changed to ${tierInfo.name}. ${result.proration_invoice ? 'A prorated invoice has been created.' : ''}`,
+      });
+
+      return result;
+    } catch (error) {
+      console.error('Error updating subscription:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: error instanceof Error ? error.message : 'Failed to update subscription. Please try again.',
+      });
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /**
+   * Create Customer Portal session for payment method management
+   * This redirects users to Stripe Customer Portal
+   */
+  const createCustomerPortalSession = async (returnUrl?: string) => {
+    if (!user) return;
+
+    setLoading(true);
+
+    try {
+      const session = await supabase.auth.getSession();
+      
+      if (!session.data.session) {
+        throw new Error('Not authenticated');
+      }
+
+      // Call Edge Function to create portal session
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const functionUrl = `${supabaseUrl}/functions/v1/create-customer-portal-session`;
+
+      const response = await fetch(functionUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.data.session.access_token}`,
+          'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        },
+        body: JSON.stringify({
+          userId: user.id,
+          returnUrl: returnUrl || window.location.origin + '/settings',
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to create portal session');
+      }
+
+      const { url } = await response.json();
+      
+      if (!url) {
+        throw new Error('No portal URL returned');
+      }
+
+      // Redirect to Stripe Customer Portal
+      window.location.href = url;
+    } catch (error) {
+      console.error('Error creating portal session:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: error instanceof Error ? error.message : 'Failed to open payment settings. Please try again.',
+      });
       setLoading(false);
     }
   };
@@ -227,6 +370,8 @@ export function usePayment() {
     createCheckoutSession,
     verifyCheckoutSession,
     cancelSubscription,
+    updateSubscription,
+    createCustomerPortalSession,
     loading,
   };
 }

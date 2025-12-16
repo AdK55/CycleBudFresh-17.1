@@ -5,7 +5,22 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
+// Validate required environment variables
+const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
+const supabaseUrl = Deno.env.get("SUPABASE_URL");
+const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+if (!stripeSecretKey) {
+  throw new Error("STRIPE_SECRET_KEY is not set");
+}
+if (!supabaseUrl) {
+  throw new Error("SUPABASE_URL is not set");
+}
+if (!supabaseServiceKey) {
+  throw new Error("SUPABASE_SERVICE_ROLE_KEY is not set");
+}
+
+const stripe = new Stripe(stripeSecretKey, {
   apiVersion: "2023-10-16",
 });
 
@@ -29,8 +44,6 @@ serve(async (req) => {
     }
 
     // Initialize Supabase client
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Verify user token
@@ -163,6 +176,27 @@ serve(async (req) => {
     }
 
     const session = await stripe.checkout.sessions.create(sessionConfig);
+
+    // Log audit event
+    try {
+      await supabase
+        .from("payment_audit_logs")
+        .insert({
+          user_id: userId,
+          action: "payment_created",
+          entity_type: "checkout_session",
+          entity_id: session.id,
+          details: {
+            tier,
+            mode: isOneTime ? "payment" : "subscription",
+            amount: isOneTime ? 69 : (tier === "premium_10" ? 1 : 5),
+          },
+          created_at: new Date().toISOString(),
+        });
+    } catch (auditError) {
+      console.error("Failed to log audit event:", auditError);
+      // Don't fail the request if audit logging fails
+    }
 
     return new Response(
       JSON.stringify({
