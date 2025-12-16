@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document outlines how to test all payment functions, with special focus on Plus tier (premium_100) subscriptions.
+This document outlines how to test all payment functions, with special focus on Plus tier (premium_30) subscriptions.
 
 ## Test Scenarios
 
@@ -26,21 +26,21 @@ This document outlines how to test all payment functions, with special focus on 
 - ✅ Success toast shown
 - ✅ Profile refreshed
 
-### 2. Plus Tier (premium_100) - $5/month
+### 2. Plus Tier (premium_30) - $5/month
 
 **Test Flow:**
 1. User clicks "Upgrade" on dashboard
 2. Selects "Plus" plan (or only option if on Standard)
-3. Redirected to `/payment?tier=premium_100`
+3. Redirected to `/payment?tier=premium_30`
 4. Clicks "Continue to PayPal Checkout"
 5. Redirected to PayPal.me link with $5 amount
 6. Completes payment
 7. Returns to app (or manually verifies)
-8. Subscription updated to `premium_100`
+8. Subscription updated to `premium_30`
 9. User can now track up to 100 people
 
 **Expected Results:**
-- ✅ Tier correctly set to `premium_100`
+- ✅ Tier correctly set to `premium_30`
 - ✅ Limit increased to 100 people
 - ✅ PayPal transaction ID stored (if available)
 - ✅ Success toast shows "Plus plan activated"
@@ -78,7 +78,7 @@ This document outlines how to test all payment functions, with special focus on 
 ### `createPayPalCheckout(tier: SubscriptionTier)`
 
 **Inputs:**
-- `tier`: 'premium_10' or 'premium_100'
+- `tier`: 'premium_10' or 'premium_30'
 
 **Expected Behavior:**
 - Validates user is authenticated
@@ -89,7 +89,7 @@ This document outlines how to test all payment functions, with special focus on 
 
 **Test Cases:**
 1. ✅ Valid tier (premium_10) → Redirects to PayPal
-2. ✅ Valid tier (premium_100) → Redirects to PayPal with $5
+2. ✅ Valid tier (premium_30) → Redirects to PayPal with $5
 3. ❌ Invalid tier → Error toast
 4. ❌ Not authenticated → Error toast
 5. ❌ PayPal email not configured → Error toast
@@ -103,7 +103,7 @@ This document outlines how to test all payment functions, with special focus on 
 **Expected Behavior:**
 - Validates user is authenticated
 - Retrieves pending tier from sessionStorage
-- Validates tier is valid (premium_10 or premium_100)
+- Validates tier is valid (premium_10 or premium_30)
 - Updates database with new subscription tier
 - Stores PayPal transaction ID
 - Refreshes user profile
@@ -112,7 +112,7 @@ This document outlines how to test all payment functions, with special focus on 
 **Test Cases:**
 1. ✅ Valid payment with paymentId → Subscription updated
 2. ✅ Manual verification (PayPal.me) → Subscription updated
-3. ✅ Plus tier (premium_100) → Correctly set to premium_100
+3. ✅ Plus tier (premium_30) → Correctly set to premium_30
 4. ❌ No pending payment → Error
 5. ❌ User ID mismatch → Error
 6. ❌ Database update fails → Error
@@ -157,7 +157,7 @@ When subscription is activated:
 ```sql
 UPDATE profiles
 SET 
-  subscription_tier = 'premium_100',  -- or 'premium_10'
+  subscription_tier = 'premium_30',  -- or 'premium_10'
   stripe_customer_id = 'paypal_{transaction_id}',  -- Repurposed field
   updated_at = NOW()
 WHERE user_id = '{user_id}'
@@ -165,7 +165,7 @@ WHERE user_id = '{user_id}'
 
 ### Validation
 
-- ✅ Tier is valid: 'premium_10' or 'premium_100'
+- ✅ Tier is valid: 'premium_10' or 'premium_30'
 - ✅ User ID matches authenticated user
 - ✅ Update succeeds
 - ✅ Profile refresh works

@@ -16,7 +16,7 @@ The "Upgrade to Plus" button was not leading to a valid PayPal page.
 
 ### 3. **Payment Flow**
 1. User clicks "Upgrade to Plus"
-2. Redirects to `/payment?tier=premium_100`
+2. Redirects to `/payment?tier=premium_30`
 3. PaymentPage loads PayPal SDK (if Client ID configured)
 4. PayPal buttons render automatically
 5. User clicks PayPal button → PayPal checkout opens

@@ -38,7 +38,7 @@ This report provides a comprehensive review of the CycleBud application with the
 - **Subscription Tiers:**
   - Free: 1 person
   - Standard (premium_10): $1/month, 10 people
-  - Plus (premium_100): $5/month, 100 people
+  - Plus (premium_30): $5/month, 100 people
   - Forever: $69 one-time, 10 people
 - **Payment Flow:** Client → Edge Function → Stripe Checkout → Webhook → Database Update
 
@@ -152,7 +152,7 @@ Supabase Secrets must be set in Supabase Dashboard:
 - `STRIPE_SECRET_KEY` - Stripe secret key (starts with `sk_live_`)
 - `STRIPE_WEBHOOK_SECRET` - Webhook signing secret (starts with `whsec_`)
 - `STRIPE_PRICE_ID_PREMIUM_10` - Price ID for Standard plan
-- `STRIPE_PRICE_ID_PREMIUM_100` - Price ID for Plus plan
+- `STRIPE_PRICE_ID_PREMIUM_30` - Price ID for Plus plan
 
 **See:** `PAYMENT_SETUP_COMPLETE.md` for detailed setup instructions
 

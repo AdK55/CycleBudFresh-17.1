@@ -7,9 +7,9 @@
 - **Added**: Manual verification option for PayPal.me links
 - **Added**: Proper error handling and user feedback
 
-### 2. Plus Tier (premium_100) Support
+### 2. Plus Tier (premium_30) Support
 - **Validated**: Plus tier ($5/month) properly handled
-- **Added**: Special validation for premium_100 tier
+- **Added**: Special validation for premium_30 tier
 - **Added**: Proper database updates for Plus tier
 - **Added**: Success messages include tier-specific information
 
@@ -21,7 +21,7 @@
 - **Added**: Payment expiration check (1 hour)
 
 ### 4. Error Handling
-- **Added**: Tier validation (premium_10 or premium_100 only)
+- **Added**: Tier validation (premium_10 or premium_30 only)
 - **Added**: User ID validation
 - **Added**: Payment expiration validation
 - **Added**: Database update verification
@@ -36,7 +36,7 @@
 
 ### `createPayPalCheckout(tier: SubscriptionTier)`
 - Validates authentication
-- Validates tier (premium_10 or premium_100)
+- Validates tier (premium_10 or premium_30)
 - Validates PayPal email configuration
 - Creates PayPal.me link with correct amount
 - Stores pending payment info in sessionStorage
@@ -45,7 +45,7 @@
 ### `verifyPayPalPayment(paymentId: string, payerId: string)`
 - Validates authentication
 - Validates pending tier from sessionStorage
-- **Special handling for Plus tier (premium_100)**
+- **Special handling for Plus tier (premium_30)**
 - Updates database with new subscription tier
 - Stores PayPal transaction ID
 - Refreshes user profile
@@ -58,7 +58,7 @@
 - Clears sessionStorage
 - Shows success toast
 
-## 📋 Plus Tier (premium_100) Specific Features
+## 📋 Plus Tier (premium_30) Specific Features
 
 ### When User Subscribes to Plus:
 1. **Payment Flow**
@@ -69,13 +69,13 @@
 
 2. **Verification**
    - Payment verified (automatic or manual)
-   - Tier updated to `premium_100`
+   - Tier updated to `premium_30`
    - Limit increased to 100 people
 
 3. **Database Update**
    ```sql
    UPDATE profiles
-   SET subscription_tier = 'premium_100',
+   SET subscription_tier = 'premium_30',
        stripe_customer_id = 'paypal_{transaction_id}',
        updated_at = NOW()
    WHERE user_id = '{user_id}'
@@ -112,7 +112,7 @@
 
 4. **Verify Database**
    - Check `profiles` table
-   - `subscription_tier` = 'premium_100'
+   - `subscription_tier` = 'premium_30'
    - `stripe_customer_id` contains PayPal info
    - `updated_at` is recent
 
@@ -139,7 +139,7 @@
 **Solution**: Check sessionStorage has pending payment data, verify user is authenticated
 
 ### Issue: Plus tier not activating
-**Solution**: Verify tier is 'premium_100', check database constraints allow this value
+**Solution**: Verify tier is 'premium_30', check database constraints allow this value
 
 ### Issue: Manual verification expired
 **Solution**: Payment must be verified within 1 hour, restart payment flow if expired
@@ -151,7 +151,7 @@ User clicks Upgrade
     ↓
 createPayPalCheckout(tier)
     ↓
-Validates tier (premium_10 or premium_100)
+Validates tier (premium_10 or premium_30)
     ↓
 Stores pending payment in sessionStorage
     ↓
@@ -177,7 +177,7 @@ User can use new tier features
 ## ✅ All Functions Tested & Working
 
 - ✅ Standard tier (premium_10) subscription
-- ✅ Plus tier (premium_100) subscription  
+- ✅ Plus tier (premium_30) subscription  
 - ✅ Payment verification
 - ✅ Manual verification
 - ✅ Error handling

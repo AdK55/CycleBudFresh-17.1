@@ -136,7 +136,7 @@ export default function Settings() {
                     variant="default" 
                     onClick={async () => {
                       try {
-                        await updateSubscription('premium_100');
+                        await updateSubscription('premium_30');
                       } catch (error) {
                         // Error handled in hook
                       }
@@ -148,7 +148,7 @@ export default function Settings() {
                     Upgrade to Plus
                   </Button>
                 )}
-                {currentTier === 'premium_100' && (
+                {currentTier === 'premium_30' && (
                   <Button 
                     variant="outline" 
                     onClick={async () => {

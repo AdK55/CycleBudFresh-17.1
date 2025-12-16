@@ -15,7 +15,7 @@
    - Added console logging for debugging
 
 3. **Plus Plan Upgrade Path**
-   - Verified Plus plan (premium_100) upgrade flow
+   - Verified Plus plan (premium_30) upgrade flow
    - Ensured proper tier validation
    - Fixed payment amount handling ($5/month)
 
@@ -32,7 +32,7 @@
 - [ ] Click "Upgrade" button
 - [ ] Verify UpgradeDialog shows Plus plan ($5/mo)
 - [ ] Click "Upgrade to Plus"
-- [ ] Verify redirects to `/payment?tier=premium_100`
+- [ ] Verify redirects to `/payment?tier=premium_30`
 
 #### 3. Test Payment Page
 - [ ] Verify payment page loads
@@ -48,7 +48,7 @@
 - [ ] Click PayPal button
 - [ ] Complete PayPal checkout
 - [ ] Verify payment is captured
-- [ ] Check that subscription tier updates to `premium_100`
+- [ ] Check that subscription tier updates to `premium_30`
 - [ ] Verify user can now add more than 10 people
 
 #### 5. Test Error Handling
@@ -76,11 +76,11 @@ Look for these messages:
 
 2. **Payment not verifying**
    - Check sessionStorage has `pending_tier` and `pending_user_id`
-   - Verify database allows `premium_100` tier
+   - Verify database allows `premium_30` tier
    - Check Supabase logs for errors
 
 3. **Plus plan not activating**
-   - Verify `premium_100` is in database constraint
+   - Verify `premium_30` is in database constraint
    - Check user profile updates correctly
    - Verify limit increases to 100
 

@@ -15,7 +15,7 @@ These are set in the **Supabase Dashboard > Project Settings > Edge Functions > 
 | `STRIPE_SECRET_KEY` | Stripe API secret key | [Stripe Dashboard > API Keys](https://dashboard.stripe.com/apikeys) |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret | [Stripe Dashboard > Webhooks](https://dashboard.stripe.com/webhooks) |
 | `STRIPE_PRICE_ID_PREMIUM_10` | Stripe Price ID for Standard plan ($1/mo) | [Stripe Dashboard > Products](https://dashboard.stripe.com/products) |
-| `STRIPE_PRICE_ID_PREMIUM_100` | Stripe Price ID for Plus plan ($5/mo) | [Stripe Dashboard > Products](https://dashboard.stripe.com/products) |
+| `STRIPE_PRICE_ID_PREMIUM_30` | Stripe Price ID for Plus plan ($5/mo) | [Stripe Dashboard > Products](https://dashboard.stripe.com/products) |
 
 ### Automatically Injected (No need to set manually):
 
@@ -57,7 +57,7 @@ These are set in your **`.env`** file in the project root (for local development
 STRIPE_SECRET_KEY
 STRIPE_WEBHOOK_SECRET
 STRIPE_PRICE_ID_PREMIUM_10
-STRIPE_PRICE_ID_PREMIUM_100
+STRIPE_PRICE_ID_PREMIUM_30
 ```
 
 ### Supabase Core (Auto-injected):
@@ -89,7 +89,7 @@ VITE_GA_MEASUREMENT_ID
 supabase secrets set STRIPE_SECRET_KEY=sk_live_...
 supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...
 supabase secrets set STRIPE_PRICE_ID_PREMIUM_10=price_...
-supabase secrets set STRIPE_PRICE_ID_PREMIUM_100=price_...
+supabase secrets set STRIPE_PRICE_ID_PREMIUM_30=price_...
 ```
 
 ### Using Supabase Dashboard:
@@ -134,7 +134,7 @@ The code now validates these environment variables:
 - Purpose: Map subscription tier to Stripe Price ID
 - Format: `price_xxxxxxxxxxxxx`
 
-### `STRIPE_PRICE_ID_PREMIUM_100`
+### `STRIPE_PRICE_ID_PREMIUM_30`
 - Used in: `create-checkout-session`, `stripe-webhook`
 - Purpose: Map subscription tier to Stripe Price ID
 - Format: `price_xxxxxxxxxxxxx`

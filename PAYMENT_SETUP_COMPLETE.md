@@ -42,7 +42,7 @@ STRIPE_WEBHOOK_SECRET=whsec_...  # Your webhook signing secret
 
 # Stripe Price IDs (get from Stripe Dashboard > Products)
 STRIPE_PRICE_ID_PREMIUM_10=price_...  # Price ID for Standard plan ($1/month)
-STRIPE_PRICE_ID_PREMIUM_100=price_...  # Price ID for Plus plan ($5/month)
+STRIPE_PRICE_ID_PREMIUM_30=price_...  # Price ID for Plus plan ($5/month)
 ```
 
 ### Step 3: Set Secrets via Supabase CLI (Alternative)
@@ -60,7 +60,7 @@ supabase link --project-ref tzejojjfpfnarmkfbimt
 supabase secrets set STRIPE_SECRET_KEY=sk_live_...
 supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...
 supabase secrets set STRIPE_PRICE_ID_PREMIUM_10=price_...
-supabase secrets set STRIPE_PRICE_ID_PREMIUM_100=price_...
+supabase secrets set STRIPE_PRICE_ID_PREMIUM_30=price_...
 ```
 
 **Note**: `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are automatically available to Edge Functions - you don't need to set them manually.
@@ -119,7 +119,7 @@ supabase functions deploy cancel-subscription
    - Description: "Track up to 100 people"
    - Pricing: $5.00/month (recurring)
    - Copy the Price ID (starts with `price_`)
-   - Set as `STRIPE_PRICE_ID_PREMIUM_100`
+   - Set as `STRIPE_PRICE_ID_PREMIUM_30`
 
 ---
 
@@ -194,7 +194,7 @@ Before going live, verify:
 - [ ] `STRIPE_SECRET_KEY` set in Supabase Secrets
 - [ ] `STRIPE_WEBHOOK_SECRET` set in Supabase Secrets
 - [ ] `STRIPE_PRICE_ID_PREMIUM_10` set in Supabase Secrets
-- [ ] `STRIPE_PRICE_ID_PREMIUM_100` set in Supabase Secrets
+- [ ] `STRIPE_PRICE_ID_PREMIUM_30` set in Supabase Secrets
 - [ ] All Edge Functions deployed
 - [ ] Stripe webhook configured and tested
 - [ ] Stripe products and prices created

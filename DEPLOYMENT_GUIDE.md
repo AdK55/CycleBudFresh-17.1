@@ -58,7 +58,7 @@ Complete step-by-step guide to deploy the payment system to production.
 STRIPE_SECRET_KEY=sk_live_xxxxx
 STRIPE_WEBHOOK_SECRET=whsec_xxxxx
 STRIPE_PRICE_ID_PREMIUM_10=price_xxxxx
-STRIPE_PRICE_ID_PREMIUM_100=price_xxxxx
+STRIPE_PRICE_ID_PREMIUM_30=price_xxxxx
 ```
 
 #### In Your Deployment Platform (.env or environment variables):
@@ -159,7 +159,7 @@ Choose one email provider:
 #### Test Plus Plan ($5/month):
 1. Same as above but select "Plus"
 2. Verify:
-   - ✅ Tier = `premium_100`
+   - ✅ Tier = `premium_30`
    - ✅ Limit = 30 people
 
 #### Test Forever Plan ($69 one-time):

@@ -37,7 +37,7 @@ This report provides a comprehensive review of the CycleBud application, focusin
 - **Subscription Tiers:**
   - Free: 1 person
   - Standard (premium_10): $1/month, 10 people
-  - Plus (premium_100): $5/month, 100 people
+  - Plus (premium_30): $5/month, 100 people
 - **Payment Flow:** Client-side PayPal SDK → Manual verification → Database update
 
 #### Files Analyzed

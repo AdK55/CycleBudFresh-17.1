@@ -115,7 +115,7 @@ Write-Host "  1. Supabase Secrets (Dashboard → Project Settings → Edge Funct
 Write-Host "     - STRIPE_SECRET_KEY" -ForegroundColor White
 Write-Host "     - STRIPE_WEBHOOK_SECRET" -ForegroundColor White
 Write-Host "     - STRIPE_PRICE_ID_PREMIUM_10" -ForegroundColor White
-Write-Host "     - STRIPE_PRICE_ID_PREMIUM_100" -ForegroundColor White
+Write-Host "     - STRIPE_PRICE_ID_premium_30" -ForegroundColor White
 Write-Host ""
 Write-Host "  2. Stripe Products (Dashboard → Products)" -ForegroundColor White
 Write-Host "     - Standard Plan ($1/month)" -ForegroundColor White

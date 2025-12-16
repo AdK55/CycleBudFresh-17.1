@@ -30,7 +30,7 @@ supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...
 
 # Stripe Price IDs (get from https://dashboard.stripe.com/products)
 supabase secrets set STRIPE_PRICE_ID_PREMIUM_10=price_...
-supabase secrets set STRIPE_PRICE_ID_PREMIUM_100=price_...
+supabase secrets set STRIPE_PRICE_ID_PREMIUM_30=price_...
 
 # Supabase (automatically available, but verify)
 # SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are automatically injected
@@ -78,7 +78,7 @@ supabase functions deploy cancel-subscription
    - **Plus Plan** ($5/month)
      - Type: Recurring
      - Billing period: Monthly
-     - Copy the Price ID and set as `STRIPE_PRICE_ID_PREMIUM_100`
+     - Copy the Price ID and set as `STRIPE_PRICE_ID_PREMIUM_30`
 
 ## Testing
 
@@ -111,7 +111,7 @@ Creates a Stripe Checkout session for subscription purchase.
 **Input:**
 ```json
 {
-  "tier": "premium_10" | "premium_100",
+  "tier": "premium_10" | "premium_30",
   "userId": "uuid",
   "successUrl": "https://...",
   "cancelUrl": "https://..."

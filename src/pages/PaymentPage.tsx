@@ -22,7 +22,7 @@ export default function PaymentPage() {
 
   useEffect(() => {
     const tier = searchParams.get('tier') as SubscriptionTier;
-    if (tier && (tier === 'premium_10' || tier === 'premium_100' || tier === 'forever')) {
+    if (tier && (tier === 'premium_10' || tier === 'premium_30' || tier === 'forever')) {
       setSelectedTier(tier);
     } else {
       navigate('/dashboard');
@@ -44,7 +44,7 @@ export default function PaymentPage() {
       return;
     }
     
-    if (sessionId && tier && (tier === 'premium_10' || tier === 'premium_100' || tier === 'forever')) {
+    if (sessionId && tier && (tier === 'premium_10' || tier === 'premium_30' || tier === 'forever')) {
       verifyCheckoutSession(sessionId)
         .then(() => {
           setSuccess(true);

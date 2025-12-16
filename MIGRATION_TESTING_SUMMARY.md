@@ -105,7 +105,7 @@ WHERE table_schema = 'public'
 AND table_name = 'profiles'
 AND constraint_name LIKE '%subscription_tier%';
 ```
-**Expected:** 1 constraint with values ('free', 'premium_10', 'premium_100')
+**Expected:** 1 constraint with values ('free', 'premium_10', 'premium_30')
 
 ### 5. Check Functions Exist
 ```sql

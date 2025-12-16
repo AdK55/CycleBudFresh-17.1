@@ -28,7 +28,7 @@ The checkout system has been enhanced to support:
 
 2. **Plus Plan ($5/month)**
    - Click "Upgrade to Plus" or "Yeah, upgrade to Plus!"
-   - Should redirect to `/payment?tier=premium_100`
+   - Should redirect to `/payment?tier=premium_30`
 
 ### Step 3: Review Payment Page
 
@@ -130,7 +130,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 STRIPE_PRICE_ID_PREMIUM_10=price_...
-STRIPE_PRICE_ID_PREMIUM_100=price_...
+STRIPE_PRICE_ID_PREMIUM_30=price_...
 ```
 
 ### Stripe Dashboard Setup
@@ -170,7 +170,7 @@ STRIPE_PRICE_ID_PREMIUM_100=price_...
 5. Clicks "Continue to Secure Checkout"
 6. Uses Apple Pay (or test card)
 7. Completes payment
-8. ✅ Subscription updated to `premium_100`
+8. ✅ Subscription updated to `premium_30`
 9. ✅ Can track up to 100 people
 
 ### Scenario 3: Payment Cancellation
@@ -229,7 +229,7 @@ STRIPE_PRICE_ID_PREMIUM_100=price_...
 ### Issue: Checkout session creation fails
 **Solution:**
 - Check `STRIPE_SECRET_KEY` is set in Supabase Secrets
-- Verify `STRIPE_PRICE_ID_PREMIUM_10` and `STRIPE_PRICE_ID_PREMIUM_100` are set
+- Verify `STRIPE_PRICE_ID_PREMIUM_10` and `STRIPE_PRICE_ID_PREMIUM_30` are set
 - Check Edge Function logs in Supabase Dashboard
 - Verify Price IDs exist in Stripe Dashboard
 

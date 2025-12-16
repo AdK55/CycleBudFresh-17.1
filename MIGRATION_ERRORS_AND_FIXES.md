@@ -86,14 +86,14 @@ DROP CONSTRAINT IF EXISTS profiles_subscription_tier_check;
 
 ALTER TABLE public.profiles
 ADD CONSTRAINT profiles_subscription_tier_check 
-CHECK (subscription_tier IN ('free', 'premium_10', 'premium_100'));
+CHECK (subscription_tier IN ('free', 'premium_10', 'premium_30'));
 
 UPDATE public.profiles 
 SET subscription_tier = 'premium_10' 
 WHERE subscription_tier = 'premium_3';
 
 UPDATE public.profiles 
-SET subscription_tier = 'premium_100' 
+SET subscription_tier = 'premium_30' 
 WHERE subscription_tier = 'premium_20';
 
 -- ============================================

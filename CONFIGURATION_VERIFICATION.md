@@ -21,7 +21,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_live_51SefhhQj0QtYmcVfs71Rp2GmkZHRaxRoJn1sEErEu0h
 1. `STRIPE_SECRET_KEY` - Your Stripe secret key (starts with `sk_live_`)
 2. `STRIPE_WEBHOOK_SECRET` - Webhook signing secret (starts with `whsec_`)
 3. `STRIPE_PRICE_ID_PREMIUM_10` - Price ID for Standard plan ($1/month)
-4. `STRIPE_PRICE_ID_PREMIUM_100` - Price ID for Plus plan ($5/month)
+4. `STRIPE_PRICE_ID_PREMIUM_30` - Price ID for Plus plan ($5/month)
 
 ### Verification Steps:
 1. Go to: https://supabase.com/dashboard
@@ -36,7 +36,7 @@ supabase link --project-ref payxoaijlkvosfivrzqt
 supabase secrets set STRIPE_SECRET_KEY=sk_live_...
 supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...
 supabase secrets set STRIPE_PRICE_ID_PREMIUM_10=price_...
-supabase secrets set STRIPE_PRICE_ID_PREMIUM_100=price_...
+supabase secrets set STRIPE_PRICE_ID_PREMIUM_30=price_...
 ```
 
 ---

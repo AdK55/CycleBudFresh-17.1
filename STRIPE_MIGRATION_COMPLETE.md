@@ -50,7 +50,7 @@ The payment system has been successfully migrated from PayPal to Stripe. All Pay
 - ✅ `STRIPE_SECRET_KEY` - Stripe secret key (Supabase Secrets)
 - ✅ `STRIPE_WEBHOOK_SECRET` - Stripe webhook secret (Supabase Secrets)
 - ✅ `STRIPE_PRICE_ID_PREMIUM_10` - Stripe Price ID for Standard tier (Supabase Secrets)
-- ✅ `STRIPE_PRICE_ID_PREMIUM_100` - Stripe Price ID for Plus tier (Supabase Secrets)
+- ✅ `STRIPE_PRICE_ID_PREMIUM_30` - Stripe Price ID for Plus tier (Supabase Secrets)
 
 ---
 
@@ -77,7 +77,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...  # Use pk_live_... for production
 STRIPE_SECRET_KEY=sk_test_...  # Use sk_live_... for production
 STRIPE_WEBHOOK_SECRET=whsec_...
 STRIPE_PRICE_ID_PREMIUM_10=price_...
-STRIPE_PRICE_ID_PREMIUM_100=price_...
+STRIPE_PRICE_ID_PREMIUM_30=price_...
 ```
 
 ### 3. Database Migration

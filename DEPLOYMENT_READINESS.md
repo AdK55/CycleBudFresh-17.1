@@ -79,7 +79,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_live_...
 STRIPE_SECRET_KEY=sk_live_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 STRIPE_PRICE_ID_PREMIUM_10=price_...
-STRIPE_PRICE_ID_PREMIUM_100=price_...
+STRIPE_PRICE_ID_PREMIUM_30=price_...
 SUPABASE_SERVICE_ROLE_KEY=eyJhbGc...
 ```
 
@@ -137,7 +137,7 @@ CHECK (subscription_tier IN ('free', 'premium_3', 'premium_20'))
 
 **Application Code** (`src/lib/cycle-utils.ts`):
 ```typescript
-export type SubscriptionTier = 'free' | 'premium_10' | 'premium_100';
+export type SubscriptionTier = 'free' | 'premium_10' | 'premium_30';
 ```
 
 **Impact**: 
@@ -155,7 +155,7 @@ DROP CONSTRAINT IF EXISTS profiles_subscription_tier_check;
 
 ALTER TABLE public.profiles
 ADD CONSTRAINT profiles_subscription_tier_check 
-CHECK (subscription_tier IN ('free', 'premium_10', 'premium_100'));
+CHECK (subscription_tier IN ('free', 'premium_10', 'premium_30'));
 
 -- Update existing data
 UPDATE public.profiles 
@@ -163,7 +163,7 @@ SET subscription_tier = 'premium_10'
 WHERE subscription_tier = 'premium_3';
 
 UPDATE public.profiles 
-SET subscription_tier = 'premium_100' 
+SET subscription_tier = 'premium_30' 
 WHERE subscription_tier = 'premium_20';
 ```
 
@@ -214,7 +214,7 @@ CREATE INDEX idx_profiles_user_id ON profiles(user_id);
    supabase secrets set STRIPE_SECRET_KEY=sk_live_...
    supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...
    supabase secrets set STRIPE_PRICE_ID_PREMIUM_10=price_...
-   supabase secrets set STRIPE_PRICE_ID_PREMIUM_100=price_...
+   supabase secrets set STRIPE_PRICE_ID_PREMIUM_30=price_...
    ```
 
 5. **Deploy Functions**

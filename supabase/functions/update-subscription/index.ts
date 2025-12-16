@@ -28,7 +28,7 @@ const stripe = new Stripe(stripeSecretKey, {
 // Map subscription tiers to Stripe Price IDs
 const PRICE_IDS: Record<string, string> = {
   premium_10: Deno.env.get("STRIPE_PRICE_ID_PREMIUM_10") || "",
-  premium_100: Deno.env.get("STRIPE_PRICE_ID_PREMIUM_100") || "",
+  premium_30: Deno.env.get("STRIPE_PRICE_ID_PREMIUM_30") || "",
 };
 
 serve(async (req) => {
@@ -63,10 +63,10 @@ serve(async (req) => {
     const { userId, newTier } = await req.json();
 
     // Validate tier
-    const validTiers = ['premium_10', 'premium_100'];
+    const validTiers = ['premium_10', 'premium_30'];
     if (!newTier || !validTiers.includes(newTier)) {
       return new Response(
-        JSON.stringify({ error: "Invalid subscription tier. Only premium_10 and premium_100 can be changed." }),
+        JSON.stringify({ error: "Invalid subscription tier. Only premium_10 and premium_30 can be changed." }),
         { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }

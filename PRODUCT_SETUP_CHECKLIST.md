@@ -30,12 +30,12 @@ Quick checklist to ensure all three pricing products are working correctly.
   - Status: Active
   
 - [ ] **Environment Variable Set**
-  - Variable: `STRIPE_PRICE_ID_PREMIUM_100`
+  - Variable: `STRIPE_PRICE_ID_PREMIUM_30`
   - Value: `price_xxxxx` (from Stripe Dashboard)
   - Location: Supabase Dashboard > Edge Functions > Secrets
 
 - [ ] **Code Verification**
-  - ✅ Tier code: `premium_100`
+  - ✅ Tier code: `premium_30`
   - ✅ Price: $5 (verified in `cycle-utils.ts`)
   - ✅ Limit: 30 people
   - ✅ Type: Subscription
@@ -87,13 +87,13 @@ Quick checklist to ensure all three pricing products are working correctly.
 Using Supabase CLI:
 ```bash
 supabase secrets set STRIPE_PRICE_ID_PREMIUM_10=price_xxxxx
-supabase secrets set STRIPE_PRICE_ID_PREMIUM_100=price_xxxxx
+supabase secrets set STRIPE_PRICE_ID_PREMIUM_30=price_xxxxx
 ```
 
 Or using Supabase Dashboard:
 1. Go to **Project Settings > Edge Functions > Secrets**
 2. Add `STRIPE_PRICE_ID_PREMIUM_10` with your Price ID
-3. Add `STRIPE_PRICE_ID_PREMIUM_100` with your Price ID
+3. Add `STRIPE_PRICE_ID_PREMIUM_30` with your Price ID
 
 ### Step 3: Verify Configuration
 
@@ -106,7 +106,7 @@ Should show:
 - ✅ `STRIPE_SECRET_KEY`
 - ✅ `STRIPE_WEBHOOK_SECRET`
 - ✅ `STRIPE_PRICE_ID_PREMIUM_10`
-- ✅ `STRIPE_PRICE_ID_PREMIUM_100`
+- ✅ `STRIPE_PRICE_ID_PREMIUM_30`
 
 ---
 
@@ -132,7 +132,7 @@ Should show:
    - ✅ Redirects to Stripe Checkout
    - ✅ Shows $5.00/month
    - ✅ Payment completes
-   - ✅ User tier = `premium_100`
+   - ✅ User tier = `premium_30`
    - ✅ Limit = 30 people
    - ✅ Subscription created in Stripe
 
@@ -156,7 +156,7 @@ Should show:
 Current prices in code (verified):
 ```typescript
 premium_10:  $1.00/month   ✅
-premium_100: $5.00/month   ✅
+premium_30: $5.00/month   ✅
 forever:     $69.00 once   ✅
 ```
 
@@ -166,7 +166,7 @@ forever:     $69.00 once   ✅
 
 ### Issue: "Missing price ID for tier"
 **Solution:** 
-- Verify `STRIPE_PRICE_ID_PREMIUM_10` and `STRIPE_PRICE_ID_PREMIUM_100` are set
+- Verify `STRIPE_PRICE_ID_PREMIUM_10` and `STRIPE_PRICE_ID_PREMIUM_30` are set
 - Check Price IDs are correct (copy from Stripe Dashboard)
 
 ### Issue: Forever plan shows as subscription

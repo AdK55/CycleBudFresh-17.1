@@ -8,10 +8,10 @@
 ## ✅ Phase 1: Critical Fixes (COMPLETED)
 
 ### 1. ✅ Fixed Tier Limit Inconsistency
-**Issue:** `premium_100` tier had limit of 30 instead of 100  
+**Issue:** `premium_30` tier had limit of 30 instead of 100  
 **Fixed:**
 - Updated `SUBSCRIPTION_TIERS` in `src/lib/cycle-utils.ts` to set limit to 100
-- Updated `getSubscriptionLimit()` function to return 100 for premium_100
+- Updated `getSubscriptionLimit()` function to return 100 for premium_30
 - Updated `getNextTier()` to check for limit of 100
 - All references now correctly show "Up to 100 people"
 
@@ -197,7 +197,7 @@
 
 ## 🎯 What's Now Working
 
-✅ **Tier Limits:** Premium_100 correctly supports 100 people  
+✅ **Tier Limits:** Premium_30 correctly supports 100 people  
 ✅ **Webhook Security:** Proper validation prevents invalid requests  
 ✅ **Subscription Management:** Full subscription lifecycle tracking  
 ✅ **Payment History:** Users can view past payments  
@@ -220,7 +220,7 @@
 
 2. **Create Stripe Products**
    - Standard Plan ($1/month) - Create product and set `STRIPE_PRICE_ID_PREMIUM_10`
-   - Plus Plan ($5/month) - Create product and set `STRIPE_PRICE_ID_PREMIUM_100`
+   - Plus Plan ($5/month) - Create product and set `STRIPE_PRICE_ID_PREMIUM_30`
    - Forever Plan - No product needed (uses inline pricing)
 
 3. **Configure Stripe Webhook**
@@ -329,7 +329,7 @@ Before deploying these changes:
 - [ ] Verify webhook endpoint is configured in Stripe Dashboard
 - [ ] Test cancellation flow (both immediate and end-of-period)
 - [ ] Verify payment history loads correctly
-- [ ] Check that tier limits are enforced correctly (30 for premium_100)
+- [ ] Check that tier limits are enforced correctly (30 for premium_30)
 
 ---
 

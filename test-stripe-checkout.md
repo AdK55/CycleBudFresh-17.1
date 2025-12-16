@@ -108,7 +108,7 @@ Subscription activated: premium_10
 ### Checkout Session Creation Fails?
 - Check Supabase Edge Function logs
 - Verify `STRIPE_SECRET_KEY` is set
-- Verify `STRIPE_PRICE_ID_PREMIUM_10` and `STRIPE_PRICE_ID_PREMIUM_100` are set
+- Verify `STRIPE_PRICE_ID_PREMIUM_10` and `STRIPE_PRICE_ID_PREMIUM_30` are set
 - Verify Price IDs exist in Stripe Dashboard
 
 ### Payment Completes But No Update?

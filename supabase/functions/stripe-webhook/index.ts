@@ -163,8 +163,8 @@ serve(async (req) => {
           
           if (priceId === Deno.env.get("STRIPE_PRICE_ID_PREMIUM_10")) {
             tier = "premium_10";
-          } else if (priceId === Deno.env.get("STRIPE_PRICE_ID_PREMIUM_100")) {
-            tier = "premium_100";
+          } else if (priceId === Deno.env.get("STRIPE_PRICE_ID_PREMIUM_30")) {
+            tier = "premium_30";
           }
 
           // Update subscription tier and metadata

@@ -153,7 +153,7 @@ USING (
   EXISTS (
     SELECT 1 FROM public.profiles 
     WHERE user_id = auth.uid() 
-    AND subscription_tier IN ('premium_10', 'premium_100')
+    AND subscription_tier IN ('premium_10', 'premium_30')
   )
   OR auth.jwt() ->> 'role' = 'service_role'
 );

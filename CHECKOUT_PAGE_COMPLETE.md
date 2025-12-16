@@ -213,7 +213,7 @@ A complete checkout page has been created that supports Google Pay, Apple Pay, S
    - `VITE_STRIPE_PUBLISHABLE_KEY` in `.env`
    - `STRIPE_SECRET_KEY` in Supabase Secrets
    - `STRIPE_PRICE_ID_PREMIUM_10` in Supabase Secrets
-   - `STRIPE_PRICE_ID_PREMIUM_100` in Supabase Secrets
+   - `STRIPE_PRICE_ID_PREMIUM_30` in Supabase Secrets
 
 2. **Deploy Edge Functions:**
    ```bash

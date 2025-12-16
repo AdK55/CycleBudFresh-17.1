@@ -227,7 +227,7 @@ export default function Dashboard() {
                   <>
                     <p className="font-medium">You've reached your limit of 10 persons</p>
                     <p className="text-sm text-muted-foreground">
-                      Upgrade to Plus for ${SUBSCRIPTION_TIERS.premium_100.price}/mo to track {SUBSCRIPTION_TIERS.premium_100.description}, or buy Forever for ${SUBSCRIPTION_TIERS.forever.price} one-time
+                      Upgrade to Plus for ${SUBSCRIPTION_TIERS.premium_30.price}/mo to track {SUBSCRIPTION_TIERS.premium_30.description}, or buy Forever for ${SUBSCRIPTION_TIERS.forever.price} one-time
                     </p>
                   </>
                 ) : (
@@ -247,7 +247,7 @@ export default function Dashboard() {
               <Button 
                 onClick={() => {
                   // If more than 10 people, suggest Plus tier, otherwise use nextTier
-                  const suggestedTier = persons.length > 10 ? 'premium_100' : (nextTier || 'premium_10');
+                  const suggestedTier = persons.length > 10 ? 'premium_30' : (nextTier || 'premium_10');
                   setUpgradeOpen(true);
                 }} 
                 className="gap-2"
@@ -263,7 +263,7 @@ export default function Dashboard() {
           open={upgradeOpen}
           onOpenChange={setUpgradeOpen}
           currentTier={currentTier}
-          suggestedTier={persons.length > 10 ? 'premium_100' : (nextTier || 'premium_10')}
+          suggestedTier={persons.length > 10 ? 'premium_30' : (nextTier || 'premium_10')}
         />
       </div>
     </AppLayout>

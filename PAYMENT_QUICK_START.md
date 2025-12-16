@@ -23,7 +23,7 @@ Go to **Supabase Dashboard** → **Project Settings** → **Edge Functions** →
 STRIPE_SECRET_KEY=your_stripe_secret_key
 STRIPE_WEBHOOK_SECRET=your_webhook_signing_secret
 STRIPE_PRICE_ID_PREMIUM_10=your_price_id_for_standard_plan
-STRIPE_PRICE_ID_PREMIUM_100=your_price_id_for_plus_plan
+STRIPE_PRICE_ID_PREMIUM_30=your_price_id_for_plus_plan
 ```
 
 ### 3. Deploy Edge Functions
@@ -51,7 +51,7 @@ npm run dev
 1. Sign in to the app
 2. Go to Dashboard
 3. Click "Upgrade" button for any tier
-4. You should be redirected to `/payment?tier=premium_10` or `/payment?tier=premium_100`
+4. You should be redirected to `/payment?tier=premium_10` or `/payment?tier=premium_30`
 
 ### Step 3: Test Payment Flow (Test Mode)
 
@@ -80,7 +80,7 @@ npm run dev
 **Solution:**
 1. Check Supabase Edge Function logs
 2. Verify `STRIPE_SECRET_KEY` is set in Supabase Secrets
-3. Verify `STRIPE_PRICE_ID_PREMIUM_10` and `STRIPE_PRICE_ID_PREMIUM_100` are set
+3. Verify `STRIPE_PRICE_ID_PREMIUM_10` and `STRIPE_PRICE_ID_PREMIUM_30` are set
 4. Check Edge Functions are deployed: `supabase functions list`
 
 #### Issue: Payment completes but subscription not updated

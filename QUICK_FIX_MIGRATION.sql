@@ -5,7 +5,7 @@
 CREATE TABLE IF NOT EXISTS public.payment_intents (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  subscription_tier TEXT NOT NULL CHECK (subscription_tier IN ('premium_10', 'premium_100')),
+  subscription_tier TEXT NOT NULL CHECK (subscription_tier IN ('premium_10', 'premium_30')),
   amount DECIMAL(10, 2) NOT NULL,
   currency TEXT NOT NULL DEFAULT 'USD',
   paypal_order_id TEXT,
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS public.payment_transactions (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   payment_intent_id UUID REFERENCES public.payment_intents(id),
-  subscription_tier TEXT NOT NULL CHECK (subscription_tier IN ('premium_10', 'premium_100')),
+  subscription_tier TEXT NOT NULL CHECK (subscription_tier IN ('premium_10', 'premium_30')),
   amount DECIMAL(10, 2) NOT NULL,
   currency TEXT NOT NULL DEFAULT 'USD',
   paypal_order_id TEXT NOT NULL,
@@ -89,13 +89,13 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Update profiles table to allow premium_10 and premium_100
+-- Update profiles table to allow premium_10 and premium_30
 ALTER TABLE public.profiles
   DROP CONSTRAINT IF EXISTS profiles_subscription_tier_check;
 
 ALTER TABLE public.profiles
   ADD CONSTRAINT profiles_subscription_tier_check 
-  CHECK (subscription_tier IN ('free', 'premium_10', 'premium_100'));
+  CHECK (subscription_tier IN ('free', 'premium_10', 'premium_30'));
 
 -- Verification query (run this after to confirm tables were created)
 SELECT 

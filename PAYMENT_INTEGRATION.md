@@ -23,7 +23,7 @@ See `supabase/functions/README.md` for setup instructions.
 **Request Body:**
 ```json
 {
-  "tier": "premium_10" | "premium_100",
+  "tier": "premium_10" | "premium_30",
   "userId": "user-uuid",
   "successUrl": "https://yourapp.com/dashboard?session_id={CHECKOUT_SESSION_ID}",
   "cancelUrl": "https://yourapp.com/dashboard?canceled=true"
@@ -49,7 +49,7 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
 
 const PRICE_IDS = {
   premium_10: "price_...", // Your Stripe Price ID for Standard plan
-  premium_100: "price_...", // Your Stripe Price ID for Plus plan
+  premium_30: "price_...", // Your Stripe Price ID for Plus plan
 };
 
 serve(async (req) => {

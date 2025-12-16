@@ -20,13 +20,13 @@ The payment system is functional and uses Stripe Checkout for secure payment pro
 
 **Issue:**
 ```typescript
-premium_100: { name: 'Plus', limit: 30, price: 5, description: 'Up to 30 people' }
+premium_30: { name: 'Plus', limit: 30, price: 5, description: 'Up to 30 people' }
 ```
 
-The tier is named `premium_100` but the limit is only 30. This is confusing and misleading.
+✅ **FIXED:** The tier has been renamed from `premium_100` to `premium_30` to accurately reflect the 30-person limit. All references have been updated throughout the codebase.
 
 **Recommendation:**
-- Either rename to `premium_30` and update all references
+- ✅ Completed: Renamed to `premium_30` and updated all references
 - Or change the limit to 100 to match the name
 - Update database constraints accordingly
 

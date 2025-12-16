@@ -36,7 +36,7 @@
    - Create in Stripe Dashboard > Products
    - Set price to $5.00/month (recurring)
    - Copy Price ID
-   - Set `STRIPE_PRICE_ID_PREMIUM_100` secret
+   - Set `STRIPE_PRICE_ID_PREMIUM_30` secret
 
 3. **Forever Plan ($69 one-time):**
    - ✅ No Stripe product needed (uses inline pricing)
@@ -219,7 +219,7 @@
 - [ ] **Create Stripe products** (Standard and Plus)
 - [ ] **Set environment variables:**
   - [ ] `STRIPE_PRICE_ID_PREMIUM_10`
-  - [ ] `STRIPE_PRICE_ID_PREMIUM_100`
+  - [ ] `STRIPE_PRICE_ID_PREMIUM_30`
   - [ ] `STRIPE_WEBHOOK_SECRET`
 - [ ] **Configure Stripe webhook endpoint**
 - [ ] **Test all three payment flows:**

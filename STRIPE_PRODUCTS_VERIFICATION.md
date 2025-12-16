@@ -9,7 +9,7 @@ This document ensures all three pricing products are correctly configured and wo
 | Product | Tier Code | Price | Type | Stripe Configuration |
 |---------|-----------|-------|------|---------------------|
 | **Standard** | `premium_10` | $1/month | Subscription | Requires Price ID |
-| **Plus** | `premium_100` | $5/month | Subscription | Requires Price ID |
+| **Plus** | `premium_30` | $5/month | Subscription | Requires Price ID |
 | **Forever** | `forever` | $69 one-time | One-time Payment | Inline price_data |
 
 ---
@@ -53,7 +53,7 @@ This document ensures all three pricing products are correctly configured and wo
 ## ✅ Product 2: Plus Plan ($5/month)
 
 ### Configuration Status:
-- ✅ **Tier Code:** `premium_100`
+- ✅ **Tier Code:** `premium_30`
 - ✅ **Price:** $5.00/month
 - ✅ **Type:** Recurring subscription
 - ✅ **Limit:** 30 people
@@ -75,7 +75,7 @@ This document ensures all three pricing products are correctly configured and wo
 
 3. **Set Environment Variable:**
    ```bash
-   supabase secrets set STRIPE_PRICE_ID_PREMIUM_100=price_xxxxx
+   supabase secrets set STRIPE_PRICE_ID_PREMIUM_30=price_xxxxx
    ```
 
 ### Code Verification:
@@ -125,7 +125,7 @@ This document ensures all three pricing products are correctly configured and wo
 - [ ] Product created in Stripe Dashboard
 - [ ] Price set to $5.00/month (recurring)
 - [ ] Price ID copied (starts with `price_`)
-- [ ] `STRIPE_PRICE_ID_PREMIUM_100` set in Supabase secrets
+- [ ] `STRIPE_PRICE_ID_PREMIUM_30` set in Supabase secrets
 - [ ] Test checkout session creation
 - [ ] Verify subscription activates correctly
 - [ ] Check webhook receives `checkout.session.completed`
@@ -160,7 +160,7 @@ curl -X POST https://your-project.supabase.co/functions/v1/create-checkout-sessi
 
 ### Test Plus Plan:
 ```bash
-# Same as above but with tier: "premium_100"
+# Same as above but with tier: "premium_30"
 # Verify limit is 100 people (not 30!)
 ```
 
@@ -195,7 +195,7 @@ curl -X POST https://your-project.supabase.co/functions/v1/create-checkout-sessi
 ### Issue 1: Standard/Plus plans not working
 **Symptom:** Error "Missing price ID for tier"
 **Fix:** 
-- Verify `STRIPE_PRICE_ID_PREMIUM_10` and `STRIPE_PRICE_ID_PREMIUM_100` are set
+- Verify `STRIPE_PRICE_ID_PREMIUM_10` and `STRIPE_PRICE_ID_PREMIUM_30` are set
 - Check Price IDs are correct in Stripe Dashboard
 - Ensure products are active in Stripe
 
@@ -216,8 +216,8 @@ curl -X POST https://your-project.supabase.co/functions/v1/create-checkout-sessi
 ### Issue 4: Wrong user limits
 **Symptom:** Plus plan shows wrong limit
 **Fix:**
-- Verify `premium_100` limit is 30 in `cycle-utils.ts` (line 136)
-- Check `getSubscriptionLimit()` returns 30 for `premium_100` (line 142)
+- Verify `premium_30` limit is 30 in `cycle-utils.ts` (line 136)
+- Check `getSubscriptionLimit()` returns 30 for `premium_30` (line 142)
 
 ---
 
@@ -227,7 +227,7 @@ curl -X POST https://your-project.supabase.co/functions/v1/create-checkout-sessi
 ```typescript
 // From src/lib/cycle-utils.ts
 premium_10:  { price: 1,  description: 'Up to 10 people' }   // $1/month ✅
-premium_100: { price: 5,  description: 'Up to 30 people' }   // $5/month ✅
+premium_30: { price: 5,  description: 'Up to 30 people' }   // $5/month ✅
 forever:     { price: 69, description: 'Up to 10 people' }    // $69 one-time ✅
 ```
 
@@ -248,7 +248,7 @@ forever:     { price: 69, description: 'Up to 10 people' }    // $69 one-time �
    - `STRIPE_SECRET_KEY`
    - `STRIPE_WEBHOOK_SECRET`
    - `STRIPE_PRICE_ID_PREMIUM_10`
-   - `STRIPE_PRICE_ID_PREMIUM_100`
+   - `STRIPE_PRICE_ID_PREMIUM_30`
 
 2. **Verify Stripe Products:**
    - Go to [Stripe Dashboard > Products](https://dashboard.stripe.com/products)
@@ -277,7 +277,7 @@ All three products are properly configured in code:
 
 **Action Required:**
 1. Create Standard and Plus products in Stripe Dashboard
-2. Set `STRIPE_PRICE_ID_PREMIUM_10` and `STRIPE_PRICE_ID_PREMIUM_100` secrets
+2. Set `STRIPE_PRICE_ID_PREMIUM_10` and `STRIPE_PRICE_ID_PREMIUM_30` secrets
 3. Test all three checkout flows
 4. Verify webhooks process correctly
 

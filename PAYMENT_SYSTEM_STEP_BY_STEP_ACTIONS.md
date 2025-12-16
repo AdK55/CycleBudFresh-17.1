@@ -24,7 +24,7 @@ This document lists **exact step-by-step actions** required to complete the paym
 
 3. **Database Migrations** ✅
    - Payment tables created (if migrations run)
-   - Subscription tier support (free, premium_10, premium_100, forever)
+   - Subscription tier support (free, premium_10, premium_30, forever)
 
 4. **Security** ✅
    - No hardcoded credentials
@@ -128,7 +128,7 @@ WHERE table_schema = 'public'
      - Value: (Leave empty for now, fill after Step 6)
    
    - **Secret 4:** (Will get in Step 6)
-     - Name: `STRIPE_PRICE_ID_PREMIUM_100`
+     - Name: `STRIPE_PRICE_ID_PREMIUM_30`
      - Value: (Leave empty for now, fill after Step 6)
 
 **Action Required - Option B (CLI):**
@@ -146,7 +146,7 @@ supabase link --project-ref tzejojjfpfnarmkfbimt
 supabase secrets set STRIPE_SECRET_KEY=sk_live_...
 supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...  # Get in Step 5
 supabase secrets set STRIPE_PRICE_ID_PREMIUM_10=price_...  # Get in Step 6
-supabase secrets set STRIPE_PRICE_ID_PREMIUM_100=price_...  # Get in Step 6
+supabase secrets set STRIPE_PRICE_ID_PREMIUM_30=price_...  # Get in Step 6
 ```
 
 **Why:** Edge Functions need these secrets to communicate with Stripe securely. These are never exposed to the client.
@@ -174,11 +174,11 @@ supabase secrets set STRIPE_PRICE_ID_PREMIUM_100=price_...  # Get in Step 6
    - Price: `$5.00 USD`
    - Billing period: `Monthly`
    - Click **Save product**
-   - **Copy the Price ID** (starts with `price_...`) - This is `STRIPE_PRICE_ID_PREMIUM_100`
+   - **Copy the Price ID** (starts with `price_...`) - This is `STRIPE_PRICE_ID_PREMIUM_30`
 
 5. **Update Supabase Secrets** (from Step 4):
    - Set `STRIPE_PRICE_ID_PREMIUM_10` to the Standard Plan Price ID
-   - Set `STRIPE_PRICE_ID_PREMIUM_100` to the Plus Plan Price ID
+   - Set `STRIPE_PRICE_ID_PREMIUM_30` to the Plus Plan Price ID
 
 **Why:** Stripe needs products configured to create checkout sessions. The Price IDs link your subscription tiers to Stripe pricing.
 
@@ -325,7 +325,7 @@ Before considering the system complete, verify:
 - [ ] `STRIPE_SECRET_KEY` set in Supabase Secrets
 - [ ] `STRIPE_WEBHOOK_SECRET` set in Supabase Secrets
 - [ ] `STRIPE_PRICE_ID_PREMIUM_10` set in Supabase Secrets
-- [ ] `STRIPE_PRICE_ID_PREMIUM_100` set in Supabase Secrets
+- [ ] `STRIPE_PRICE_ID_PREMIUM_30` set in Supabase Secrets
 - [ ] Stripe products created (Standard and Plus plans)
 - [ ] Stripe webhook configured with correct URL and events
 - [ ] All Edge Functions deployed successfully
@@ -371,7 +371,7 @@ Before considering the system complete, verify:
 - Verify products created in Stripe Dashboard
 - Check Price IDs are set in Supabase Secrets
 - Ensure Price IDs match exactly (no extra spaces)
-- Verify tier names match: `premium_10` and `premium_100`
+- Verify tier names match: `premium_10` and `premium_30`
 
 ---
 

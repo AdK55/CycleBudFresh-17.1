@@ -37,7 +37,7 @@ Go to **Supabase Dashboard** → **Project Settings** → **Edge Functions** →
 STRIPE_SECRET_KEY=your_stripe_secret_key
 STRIPE_WEBHOOK_SECRET=your_webhook_signing_secret
 STRIPE_PRICE_ID_PREMIUM_10=your_price_id_for_standard_plan
-STRIPE_PRICE_ID_PREMIUM_100=your_price_id_for_plus_plan
+STRIPE_PRICE_ID_PREMIUM_30=your_price_id_for_plus_plan
 ```
 
 **⚠️ Important**: 
@@ -73,7 +73,7 @@ Set secrets in Supabase Dashboard:
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
 - `STRIPE_PRICE_ID_PREMIUM_10`
-- `STRIPE_PRICE_ID_PREMIUM_100`
+- `STRIPE_PRICE_ID_PREMIUM_30`
 
 ## ✅ Verification
 

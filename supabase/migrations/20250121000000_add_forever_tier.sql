@@ -8,5 +8,5 @@ ALTER TABLE public.profiles
 -- Add new constraint with 'forever' tier included
 ALTER TABLE public.profiles
   ADD CONSTRAINT profiles_subscription_tier_check 
-  CHECK (subscription_tier IN ('free', 'premium_10', 'premium_100', 'forever'));
+  CHECK (subscription_tier IN ('free', 'premium_10', 'premium_30', 'forever'));
 

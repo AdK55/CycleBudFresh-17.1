@@ -16,7 +16,7 @@ export function usePayment() {
   /**
    * Create Stripe Checkout Session and redirect to Stripe
    * This creates a checkout session server-side and redirects to Stripe Checkout
-   * Supports both Standard (premium_10) and Plus (premium_100) tiers
+   * Supports both Standard (premium_10) and Plus (premium_30) tiers
    */
   const createCheckoutSession = async (tier: SubscriptionTier) => {
     if (!user) {
@@ -29,7 +29,7 @@ export function usePayment() {
     }
 
     // Validate tier
-    if (tier !== 'premium_10' && tier !== 'premium_100' && tier !== 'forever') {
+    if (tier !== 'premium_10' && tier !== 'premium_30' && tier !== 'forever') {
       toast({
         variant: 'destructive',
         title: 'Invalid subscription tier',
@@ -250,9 +250,9 @@ export function usePayment() {
   /**
    * Update subscription (upgrade/downgrade)
    * This calls the update-subscription Edge Function
-   * @param newTier - The tier to change to (premium_10 or premium_100)
+   * @param newTier - The tier to change to (premium_10 or premium_30)
    */
-  const updateSubscription = async (newTier: 'premium_10' | 'premium_100') => {
+  const updateSubscription = async (newTier: 'premium_10' | 'premium_30') => {
     if (!user) return;
 
     setLoading(true);

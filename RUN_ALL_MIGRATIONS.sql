@@ -187,7 +187,7 @@ DROP CONSTRAINT IF EXISTS profiles_subscription_tier_check;
 -- Add new constraint with correct tier values
 ALTER TABLE public.profiles
 ADD CONSTRAINT profiles_subscription_tier_check 
-CHECK (subscription_tier IN ('free', 'premium_10', 'premium_100'));
+CHECK (subscription_tier IN ('free', 'premium_10', 'premium_30'));
 
 -- Update existing data to match new tier names
 UPDATE public.profiles 
@@ -195,7 +195,7 @@ SET subscription_tier = 'premium_10'
 WHERE subscription_tier = 'premium_3';
 
 UPDATE public.profiles 
-SET subscription_tier = 'premium_100' 
+SET subscription_tier = 'premium_30' 
 WHERE subscription_tier = 'premium_20';
 
 -- ============================================
@@ -243,7 +243,7 @@ ALTER TABLE public.tracked_persons
 CREATE TABLE IF NOT EXISTS public.payment_intents (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  subscription_tier TEXT NOT NULL CHECK (subscription_tier IN ('premium_10', 'premium_100')),
+  subscription_tier TEXT NOT NULL CHECK (subscription_tier IN ('premium_10', 'premium_30')),
   amount DECIMAL(10, 2) NOT NULL,
   currency TEXT NOT NULL DEFAULT 'USD',
   paypal_order_id TEXT,
@@ -259,7 +259,7 @@ CREATE TABLE IF NOT EXISTS public.payment_transactions (
   id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   payment_intent_id UUID REFERENCES public.payment_intents(id),
-  subscription_tier TEXT NOT NULL CHECK (subscription_tier IN ('premium_10', 'premium_100')),
+  subscription_tier TEXT NOT NULL CHECK (subscription_tier IN ('premium_10', 'premium_30')),
   amount DECIMAL(10, 2) NOT NULL,
   currency TEXT NOT NULL DEFAULT 'USD',
   paypal_order_id TEXT NOT NULL,
@@ -331,7 +331,7 @@ ALTER TABLE public.profiles
 
 ALTER TABLE public.profiles
   ADD CONSTRAINT profiles_subscription_tier_check 
-  CHECK (subscription_tier IN ('free', 'premium_10', 'premium_100'));
+  CHECK (subscription_tier IN ('free', 'premium_10', 'premium_30'));
 
 -- ============================================
 -- MIGRATION 5: Notification Improvements

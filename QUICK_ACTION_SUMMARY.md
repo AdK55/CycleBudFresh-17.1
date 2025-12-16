@@ -27,7 +27,7 @@ Verify these are set in Supabase Dashboard:
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
 - `STRIPE_PRICE_ID_PREMIUM_10`
-- `STRIPE_PRICE_ID_PREMIUM_100`
+- `STRIPE_PRICE_ID_PREMIUM_30`
 
 **Check:** Supabase Dashboard → Project Settings → Edge Functions → Secrets
 

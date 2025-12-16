@@ -354,7 +354,7 @@ CycleBud is a well-structured React application for tracking menstrual cycles wi
    ```typescript
    // src/lib/cycle-utils.ts:127-129
    export function getSubscriptionLimit(tier: string): number {
-     if (tier === 'premium_100' || tier === 'premium_20') return 100;
+     if (tier === 'premium_30' || tier === 'premium_20') return 100;
      if (tier === 'premium_10' || tier === 'premium_3') return 10;
      return 1;
    }

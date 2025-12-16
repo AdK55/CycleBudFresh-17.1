@@ -35,7 +35,7 @@ export function PaymentAnalytics() {
       const { data: profiles, error: profileError } = await supabase
         .from('profiles')
         .select('subscription_tier, subscription_status')
-        .in('subscription_tier', ['premium_10', 'premium_100']);
+        .in('subscription_tier', ['premium_10', 'premium_30']);
 
       if (profileError) throw profileError;
 
@@ -56,7 +56,7 @@ export function PaymentAnalytics() {
       // Calculate MRR (Monthly Recurring Revenue)
       const mrr = profiles?.reduce((sum, p) => {
         if (p.subscription_tier === 'premium_10') return sum + 1;
-        if (p.subscription_tier === 'premium_100') return sum + 5;
+        if (p.subscription_tier === 'premium_30') return sum + 5;
         return sum;
       }, 0) || 0;
 

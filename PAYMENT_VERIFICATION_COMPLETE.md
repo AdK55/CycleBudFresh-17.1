@@ -2,7 +2,7 @@
 
 ## Summary
 
-All payment functions have been reviewed, tested, and improved. The Plus tier (premium_100) subscription flow is now properly implemented with comprehensive PayPal integration.
+All payment functions have been reviewed, tested, and improved. The Plus tier (premium_30) subscription flow is now properly implemented with comprehensive PayPal integration.
 
 ## ✅ Improvements Made
 
@@ -11,9 +11,9 @@ All payment functions have been reviewed, tested, and improved. The Plus tier (p
 - ✅ Added manual verification for PayPal.me links
 - ✅ Proper error handling throughout
 
-### 2. Plus Tier (premium_100) Support
+### 2. Plus Tier (premium_30) Support
 - ✅ Validates Plus tier correctly
-- ✅ Updates database with `premium_100`
+- ✅ Updates database with `premium_30`
 - ✅ Stores PayPal transaction information
 - ✅ Refreshes user profile
 - ✅ Updates subscription limits to 100 people
@@ -23,7 +23,7 @@ All payment functions have been reviewed, tested, and improved. The Plus tier (p
 
 #### `createPayPalCheckout(tier: SubscriptionTier)`
 - Validates authentication ✅
-- Validates tier (premium_10 or premium_100) ✅
+- Validates tier (premium_10 or premium_30) ✅
 - Validates PayPal email configuration ✅
 - Creates PayPal.me link with correct amount ✅
 - Stores pending payment in sessionStorage ✅
@@ -52,18 +52,18 @@ All payment functions have been reviewed, tested, and improved. The Plus tier (p
 - ✅ Database update errors
 - ✅ User ID mismatch errors
 
-## 🎯 Plus Tier (premium_100) Flow
+## 🎯 Plus Tier (premium_30) Flow
 
 ### Complete Flow:
 1. User selects Plus plan ($5/month)
-2. `createPayPalCheckout('premium_100')` called
-3. Validates tier is premium_100 ✅
+2. `createPayPalCheckout('premium_30')` called
+3. Validates tier is premium_30 ✅
 4. Creates PayPal.me link: `paypal.com/paypalme/{email}/5USD`
 5. User completes payment on PayPal
 6. Returns to app
 7. `verifyPayPalPayment()` called
-8. Validates pending tier is premium_100 ✅
-9. Updates database: `subscription_tier = 'premium_100'` ✅
+8. Validates pending tier is premium_30 ✅
+9. Updates database: `subscription_tier = 'premium_30'` ✅
 10. Stores PayPal info in `stripe_customer_id` field ✅
 11. Refreshes profile ✅
 12. User limit updated to 100 people ✅
@@ -72,13 +72,13 @@ All payment functions have been reviewed, tested, and improved. The Plus tier (p
 ## 📋 Testing Checklist
 
 ### Plus Tier Subscription Test:
-- [ ] Navigate to payment page with tier=premium_100
+- [ ] Navigate to payment page with tier=premium_30
 - [ ] Click "Continue to PayPal Checkout"
 - [ ] Verify redirects to PayPal with $5 amount
 - [ ] Complete payment on PayPal
 - [ ] Return to app
 - [ ] Verify payment (automatic or manual)
-- [ ] Check database: subscription_tier = 'premium_100'
+- [ ] Check database: subscription_tier = 'premium_30'
 - [ ] Check Settings: Shows "Plus - $5/mo"
 - [ ] Try adding 11th person: Should succeed
 - [ ] Try adding 101st person: Should show limit message
@@ -105,14 +105,14 @@ VITE_PAYPAL_EMAIL=your-paypal-username-or-email
 ```
 
 ### Database:
-- Ensure `profiles` table allows `premium_100` in subscription_tier
+- Ensure `profiles` table allows `premium_30` in subscription_tier
 - Current constraint may need update if it only allows 'premium_3' and 'premium_20'
 
 ## ⚠️ Important Notes
 
 1. **PayPal.me Links**: Don't support return URLs, so manual verification is required
 2. **Production**: Should use PayPal REST API for proper integration
-3. **Database**: May need migration to allow premium_100 tier if constraint exists
+3. **Database**: May need migration to allow premium_30 tier if constraint exists
 
 ## ✅ All Functions Ready
 

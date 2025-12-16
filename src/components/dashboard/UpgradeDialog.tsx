@@ -17,8 +17,8 @@ export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }
   // If user is on Standard (premium_10), only show Plus and Forever plans
   const showOnlyPlus = currentTier === 'premium_10' || currentTier === 'premium_3';
   const tiers: SubscriptionTier[] = showOnlyPlus 
-    ? ['premium_100', 'forever'] 
-    : ['free', 'premium_10', 'premium_100', 'forever'];
+    ? ['premium_30', 'forever'] 
+    : ['free', 'premium_10', 'premium_30', 'forever'];
 
   const handleUpgrade = (tier: SubscriptionTier) => {
     onOpenChange(false);

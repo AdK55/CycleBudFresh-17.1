@@ -30,7 +30,7 @@ All payment methods are processed securely through PayPal's unified checkout sys
 
 ### 3. **Payment Flow**
 1. User clicks "Upgrade to Plus" or any upgrade button
-2. Redirects to `/payment?tier=premium_100` (or premium_10)
+2. Redirects to `/payment?tier=premium_30` (or premium_10)
 3. Payment page loads PayPal SDK
 4. PayPal SDK automatically detects available payment methods
 5. User sees buttons for:

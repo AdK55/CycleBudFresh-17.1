@@ -60,7 +60,7 @@ The payment system has been **fully implemented** with comprehensive code covera
 - ✅ **Features:**
   - Authentication verification
   - Stripe customer creation/retrieval
-  - Support for subscriptions (premium_10, premium_100) and one-time payments (forever)
+  - Support for subscriptions (premium_10, premium_30) and one-time payments (forever)
   - Proper metadata handling
   - Multiple payment methods enabled (card, link, Apple Pay, Google Pay)
   - 3D Secure support
@@ -133,7 +133,7 @@ The following secrets must be set in Supabase Dashboard:
 1. `STRIPE_SECRET_KEY` - Stripe secret key (starts with `sk_live_`)
 2. `STRIPE_WEBHOOK_SECRET` - Webhook signing secret (starts with `whsec_`)
 3. `STRIPE_PRICE_ID_PREMIUM_10` - Price ID for Standard plan ($1/month)
-4. `STRIPE_PRICE_ID_PREMIUM_100` - Price ID for Plus plan ($5/month)
+4. `STRIPE_PRICE_ID_PREMIUM_30` - Price ID for Plus plan ($5/month)
 
 **Verification Steps:**
 1. Go to Supabase Dashboard → Project Settings → Edge Functions → Secrets
@@ -300,7 +300,7 @@ supabase functions logs create-checkout-session --limit 10
 
 5. **ℹ️ Minor: Subscription Tier Mismatch**
    - **Location:** `src/lib/cycle-utils.ts` line 136
-   - **Issue:** `premium_100` description says "Up to 30 people" but limit is 30
+   - **Issue:** `premium_30` description says "Up to 30 people" but limit is 30
    - **Impact:** Low - Documentation inconsistency
    - **Fix:** Update description to match limit or vice versa
 
@@ -360,7 +360,7 @@ supabase functions logs create-checkout-session --limit 10
      - `STRIPE_SECRET_KEY`
      - `STRIPE_WEBHOOK_SECRET`
      - `STRIPE_PRICE_ID_PREMIUM_10`
-     - `STRIPE_PRICE_ID_PREMIUM_100`
+     - `STRIPE_PRICE_ID_PREMIUM_30`
 
 3. **Deploy Edge Functions** ⚠️ **CRITICAL**
    ```bash

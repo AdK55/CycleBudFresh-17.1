@@ -28,7 +28,7 @@ const stripe = new Stripe(stripeSecretKey, {
 // Get these from your Stripe Dashboard > Products
 const PRICE_IDS: Record<string, string> = {
   premium_10: Deno.env.get("STRIPE_PRICE_ID_PREMIUM_10") || "",
-  premium_100: Deno.env.get("STRIPE_PRICE_ID_PREMIUM_100") || "",
+  premium_30: Deno.env.get("STRIPE_PRICE_ID_PREMIUM_30") || "",
   // Forever is a one-time payment, handled separately
 };
 
@@ -64,7 +64,7 @@ serve(async (req) => {
     const { tier, userId, successUrl, cancelUrl } = await req.json();
 
     // Validate tier
-    const validTiers = ['premium_10', 'premium_100', 'forever'];
+    const validTiers = ['premium_10', 'premium_30', 'forever'];
     if (!tier || !validTiers.includes(tier)) {
       return new Response(
         JSON.stringify({ error: "Invalid subscription tier" }),

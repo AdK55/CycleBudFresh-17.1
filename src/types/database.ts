@@ -2,7 +2,7 @@ export interface Profile {
   id: string;
   user_id: string;
   email: string | null;
-  subscription_tier: 'free' | 'premium_10' | 'premium_100' | 'forever';
+  subscription_tier: 'free' | 'premium_10' | 'premium_30' | 'forever';
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   subscription_status: 'active' | 'canceled' | 'past_due' | 'unpaid' | 'trialing' | 'incomplete' | 'incomplete_expired' | 'paused' | null;

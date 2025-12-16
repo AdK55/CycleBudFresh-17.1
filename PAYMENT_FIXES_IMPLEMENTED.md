@@ -98,7 +98,7 @@ This document outlines the critical payment security fixes that have been implem
 ```sql
 - id (UUID, Primary Key)
 - user_id (UUID, Foreign Key to auth.users)
-- subscription_tier (TEXT: 'premium_10' | 'premium_100')
+- subscription_tier (TEXT: 'premium_10' | 'premium_30')
 - amount (DECIMAL)
 - currency (TEXT, default 'USD')
 - paypal_order_id (TEXT)
@@ -131,7 +131,7 @@ This document outlines the critical payment security fixes that have been implem
 ### Updated Tables
 
 #### `profiles`
-- Updated subscription_tier constraint to allow 'premium_10' and 'premium_100'
+- Updated subscription_tier constraint to allow 'premium_10' and 'premium_30'
 
 ## Environment Variables Required
 

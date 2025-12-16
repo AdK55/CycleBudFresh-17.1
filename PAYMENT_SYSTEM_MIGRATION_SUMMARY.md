@@ -80,7 +80,7 @@ The payment system has been completely migrated from PayPal to Stripe. All PayPa
 - [ ] Set `STRIPE_SECRET_KEY` in Supabase Secrets
 - [ ] Set `STRIPE_WEBHOOK_SECRET` in Supabase Secrets
 - [ ] Set `STRIPE_PRICE_ID_PREMIUM_10` in Supabase Secrets
-- [ ] Set `STRIPE_PRICE_ID_PREMIUM_100` in Supabase Secrets
+- [ ] Set `STRIPE_PRICE_ID_PREMIUM_30` in Supabase Secrets
 
 ### 3. Database Migration
 - [ ] Run migration: `20250120000003_update_payment_system_stripe.sql`

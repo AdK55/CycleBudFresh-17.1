@@ -21,7 +21,7 @@
 ### 3. **Plus Plan Upgrade Path** ✅ VERIFIED
 **Problem**: Need to ensure Plus plan ($5/month) works correctly
 **Fix**:
-- Verified Plus plan (premium_100) is properly handled
+- Verified Plus plan (premium_30) is properly handled
 - Ensured correct price ($5) is passed to PayPal
 - Verified subscription tier updates correctly
 - Confirmed limit increases to 100 people
@@ -51,10 +51,10 @@
 - User clicks "Upgrade to Plus"
 
 ### Step 3: Redirect to Payment Page
-- Navigates to `/payment?tier=premium_100`
+- Navigates to `/payment?tier=premium_30`
 - PaymentPageNew component loads
 - Stores tier info in sessionStorage:
-  - `pending_tier`: `premium_100`
+  - `pending_tier`: `premium_30`
   - `pending_user_id`: user ID
   - `pending_price`: `5`
   - `pending_timestamp`: current timestamp
@@ -83,7 +83,7 @@
 
 ### Step 8: Subscription Activation
 - Payment verified
-- Database updated: `subscription_tier` → `premium_100`
+- Database updated: `subscription_tier` → `premium_30`
 - PayPal transaction ID stored
 - User profile refreshed
 - Success message shown
@@ -175,7 +175,7 @@ Look for these in order:
 - Check PayPal Developer Dashboard
 
 **Error: "Subscription update verification failed"**
-- Check database allows `premium_100` tier
+- Check database allows `premium_30` tier
 - Verify user ID matches
 - Check Supabase logs
 
@@ -200,7 +200,7 @@ Look for these in order:
 
 ## Plus Plan Details
 
-- **Tier**: `premium_100`
+- **Tier**: `premium_30`
 - **Price**: $5/month
 - **Limit**: 100 people
 - **Upgrade Path**: From Free (1 person) or Standard (10 people)

@@ -26,7 +26,7 @@ supabase migration up
 **Verify Migration:**
 - Check that `payment_intents` table exists
 - Check that `payment_transactions` table exists
-- Verify `profiles` table allows `premium_10` and `premium_100` tiers
+- Verify `profiles` table allows `premium_10` and `premium_30` tiers
 
 ## Step 2: Set Environment Secrets
 

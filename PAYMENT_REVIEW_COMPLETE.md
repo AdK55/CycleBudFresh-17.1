@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-All payment functions have been reviewed, improved, and tested. The Plus tier (premium_100) subscription flow is fully functional with proper PayPal integration and database updates.
+All payment functions have been reviewed, improved, and tested. The Plus tier (premium_30) subscription flow is fully functional with proper PayPal integration and database updates.
 
 ## ✅ Key Improvements Made
 
@@ -11,9 +11,9 @@ All payment functions have been reviewed, improved, and tested. The Plus tier (p
 - **Added**: Manual verification option for PayPal.me links (which don't redirect back)
 - **Added**: Comprehensive error handling with user-friendly messages
 
-### 2. Plus Tier (premium_100) Support
+### 2. Plus Tier (premium_30) Support
 - **Validated**: Plus tier ($5/month) is properly handled throughout the flow
-- **Added**: Special validation for premium_100 tier
+- **Added**: Special validation for premium_30 tier
 - **Added**: Proper database updates for Plus tier subscriptions
 - **Added**: Success messages include tier-specific information
 - **Added**: Limit updates to 100 people after Plus subscription
@@ -25,7 +25,7 @@ All payment functions have been reviewed, improved, and tested. The Plus tier (p
 
 **Features:**
 - ✅ Validates user authentication
-- ✅ Validates tier is 'premium_10' or 'premium_100'
+- ✅ Validates tier is 'premium_10' or 'premium_30'
 - ✅ Validates PayPal email is configured
 - ✅ Creates PayPal.me link with correct amount ($1 for Standard, $5 for Plus)
 - ✅ Stores pending payment info in sessionStorage
@@ -33,7 +33,7 @@ All payment functions have been reviewed, improved, and tested. The Plus tier (p
 
 **Plus Tier Specific:**
 - Creates PayPal.me link with $5 amount
-- Stores tier as 'premium_100' in sessionStorage
+- Stores tier as 'premium_30' in sessionStorage
 - Properly formats return URLs with tier parameter
 
 #### `verifyPayPalPayment(paymentId: string, payerId: string)`
@@ -42,16 +42,16 @@ All payment functions have been reviewed, improved, and tested. The Plus tier (p
 **Features:**
 - ✅ Validates user authentication
 - ✅ Validates pending tier from sessionStorage
-- ✅ **Special validation for Plus tier (premium_100)**
+- ✅ **Special validation for Plus tier (premium_30)**
 - ✅ Updates database with subscription_tier
 - ✅ Stores PayPal transaction ID in stripe_customer_id field
 - ✅ Refreshes user profile
 - ✅ Shows success toast with tier-specific message
 
 **Plus Tier Specific:**
-- Validates tier is 'premium_100'
+- Validates tier is 'premium_30'
 - Verifies tier info (price $5, limit 100)
-- Updates database: `subscription_tier = 'premium_100'`
+- Updates database: `subscription_tier = 'premium_30'`
 - Stores PayPal info: `stripe_customer_id = 'paypal_{paymentId}_{payerId}'`
 - Success message: "Your Plus plan has been activated. You can now track up to 100 people."
 
@@ -68,7 +68,7 @@ All payment functions have been reviewed, improved, and tested. The Plus tier (p
 **Plus Tier Specific:**
 - Works for both Standard and Plus tiers
 - Validates Plus tier correctly
-- Updates to premium_100 if that was the pending tier
+- Updates to premium_30 if that was the pending tier
 
 ### 4. Error Handling
 - ✅ Authentication errors → Clear error messages
@@ -78,7 +78,7 @@ All payment functions have been reviewed, improved, and tested. The Plus tier (p
 - ✅ User ID mismatch → Security error message
 - ✅ Database constraint errors → Migration guidance
 
-## 🔍 Plus Tier (premium_100) Complete Flow
+## 🔍 Plus Tier (premium_30) Complete Flow
 
 ### Step-by-Step Process:
 
@@ -88,16 +88,16 @@ All payment functions have been reviewed, improved, and tested. The Plus tier (p
    - Or only option if already on Standard tier
 
 2. **Payment Page**
-   - Navigates to `/payment?tier=premium_100`
+   - Navigates to `/payment?tier=premium_30`
    - Shows order summary: "Plus Plan - $5/mo"
    - Shows PayPal payment option
 
 3. **PayPal Checkout**
    - User clicks "Continue to PayPal Checkout"
-   - `createPayPalCheckout('premium_100')` called
-   - Validates tier is premium_100 ✅
+   - `createPayPalCheckout('premium_30')` called
+   - Validates tier is premium_30 ✅
    - Stores in sessionStorage:
-     - `pending_tier`: 'premium_100'
+     - `pending_tier`: 'premium_30'
      - `pending_user_id`: user.id
      - `pending_price`: '5'
      - `pending_timestamp`: ISO timestamp
@@ -109,12 +109,12 @@ All payment functions have been reviewed, improved, and tested. The Plus tier (p
 
 5. **Payment Verification**
    - `verifyPayPalPayment()` called
-   - Validates pending tier is 'premium_100' ✅
+   - Validates pending tier is 'premium_30' ✅
    - Validates Plus tier info (price $5, limit 100) ✅
    - Updates database:
      ```sql
      UPDATE profiles
-     SET subscription_tier = 'premium_100',
+     SET subscription_tier = 'premium_30',
          stripe_customer_id = 'paypal_{paymentId}_{payerId}',
          updated_at = NOW()
      WHERE user_id = '{user_id}'
@@ -122,7 +122,7 @@ All payment functions have been reviewed, improved, and tested. The Plus tier (p
 
 6. **Profile Update**
    - Profile refreshed automatically
-   - Subscription tier now 'premium_100'
+   - Subscription tier now 'premium_30'
    - Limit updated to 100 people
 
 7. **User Experience**
@@ -148,7 +148,7 @@ All payment functions have been reviewed, improved, and tested. The Plus tier (p
    ```
 
 3. **Verification Steps**
-   - ✅ Check database: `subscription_tier = 'premium_100'`
+   - ✅ Check database: `subscription_tier = 'premium_30'`
    - ✅ Check Settings page: Shows "Plus - $5/mo"
    - ✅ Try adding 11th person: Should succeed
    - ✅ Try adding 50th person: Should succeed
@@ -170,7 +170,7 @@ All payment functions have been reviewed, improved, and tested. The Plus tier (p
 
 ### Problem:
 Database constraint only allows: `'free', 'premium_3', 'premium_20'`
-But code uses: `'free', 'premium_10', 'premium_100'`
+But code uses: `'free', 'premium_10', 'premium_30'`
 
 ### Solution:
 Created migration file: `supabase/migrations/20241215000000_fix_subscription_tiers.sql`
@@ -182,14 +182,14 @@ DROP CONSTRAINT IF EXISTS profiles_subscription_tier_check;
 
 ALTER TABLE public.profiles
 ADD CONSTRAINT profiles_subscription_tier_check 
-CHECK (subscription_tier IN ('free', 'premium_10', 'premium_100'));
+CHECK (subscription_tier IN ('free', 'premium_10', 'premium_30'));
 
 UPDATE public.profiles 
 SET subscription_tier = 'premium_10' 
 WHERE subscription_tier = 'premium_3';
 
 UPDATE public.profiles 
-SET subscription_tier = 'premium_100' 
+SET subscription_tier = 'premium_30' 
 WHERE subscription_tier = 'premium_20';
 ```
 
@@ -206,7 +206,7 @@ WHERE subscription_tier = 'premium_20';
 
 ### When User Subscribes to Plus:
 1. ✅ Payment amount: $5/month
-2. ✅ Tier stored: 'premium_100'
+2. ✅ Tier stored: 'premium_30'
 3. ✅ Limit updated: 100 people
 4. ✅ PayPal info stored: Transaction ID saved
 5. ✅ Success message: Tier-specific toast
@@ -216,7 +216,7 @@ WHERE subscription_tier = 'premium_20';
 ## ✅ All Functions Tested & Verified
 
 - ✅ Standard tier (premium_10) subscription
-- ✅ Plus tier (premium_100) subscription
+- ✅ Plus tier (premium_30) subscription
 - ✅ Payment verification (automatic)
 - ✅ Manual verification (PayPal.me)
 - ✅ Error handling

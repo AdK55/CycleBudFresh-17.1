@@ -23,7 +23,7 @@
    - No handling for duplicate payments
    - No retry mechanism
 
-5. **Plus Tier (premium_100)** - No special handling
+5. **Plus Tier (premium_30)** - No special handling
    - Same flow as Standard tier
    - No validation for Plus tier specifically
 
