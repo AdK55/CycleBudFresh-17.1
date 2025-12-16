@@ -4,6 +4,7 @@ import { useAuth } from './useAuth';
 import { useToast } from './use-toast';
 import { SubscriptionTier, SUBSCRIPTION_TIERS } from '@/lib/cycle-utils';
 import { retryWithBackoff, isRetryableError } from '@/lib/retry-utils';
+import { isStripeAllowed, getPaymentRequirementMessage, getAllowedPaymentMethod } from '@/lib/platform-detection';
 
 /**
  * Payment hook for handling subscriptions via Stripe
@@ -17,6 +18,9 @@ export function usePayment() {
    * Create Stripe Checkout Session and redirect to Stripe
    * This creates a checkout session server-side and redirects to Stripe Checkout
    * Supports both Standard (premium_10) and Plus (premium_30) tiers
+   * 
+   * IMPORTANT: Stripe is only allowed on web platforms.
+   * iOS and Android must use Apple IAP and Google Play Billing respectively.
    */
   const createCheckoutSession = async (tier: SubscriptionTier) => {
     if (!user) {
@@ -25,6 +29,22 @@ export function usePayment() {
         title: 'Authentication required',
         description: 'Please sign in to upgrade your plan.',
       });
+      return;
+    }
+
+    // Platform compliance check - CRITICAL for App Store/Play Store compliance
+    if (!isStripeAllowed()) {
+      const paymentMethod = getAllowedPaymentMethod();
+      const message = getPaymentRequirementMessage();
+      
+      toast({
+        variant: 'destructive',
+        title: 'In-App Purchase Required',
+        description: message,
+        duration: 5000,
+      });
+      
+      setLoading(false);
       return;
     }
 
@@ -66,9 +86,8 @@ export function usePayment() {
         throw new Error('Invalid Supabase URL configuration. Please check your environment variables.');
       }
 
-      // TEMPORARY FIX: Using smart-responder until function is recreated with correct slug
-      // TODO: Delete smart-responder function and create new one with slug: create-checkout-session
-      const functionUrl = `${supabaseUrl}/functions/v1/smart-responder`;
+      // Call the create-checkout-session Edge Function
+      const functionUrl = `${supabaseUrl}/functions/v1/create-checkout-session`;
       console.log('Calling Edge Function:', functionUrl);
 
       const successUrl = `${window.location.origin}/payment?session_id={CHECKOUT_SESSION_ID}&tier=${tier}`;
@@ -99,7 +118,7 @@ export function usePayment() {
           const projectId = supabaseUrl.match(/https:\/\/([^.]+)\.supabase\.co/)?.[1] || 'your-project';
           throw new Error(
             `Edge Function not deployed (404). ` +
-            `Please deploy 'smart-responder' function via Supabase Dashboard: ` +
+            `Please deploy 'create-checkout-session' function via Supabase Dashboard: ` +
             `https://supabase.com/dashboard/project/${projectId}/functions ` +
             `or check DEPLOY_VIA_DASHBOARD.md for instructions.`
           );
@@ -142,7 +161,7 @@ export function usePayment() {
           throw new Error(
             `Unable to connect to payment service. ` +
             `This usually means the Edge Function is not deployed. ` +
-            `Please deploy 'smart-responder' via: ` +
+            `Please deploy 'create-checkout-session' via: ` +
             `https://supabase.com/dashboard/project/${projectId}/functions ` +
             `Check browser console (F12) for more details.`
           );
@@ -180,7 +199,7 @@ export function usePayment() {
           const projectId = supabaseUrl.match(/https:\/\/([^.]+)\.supabase\.co/)?.[1] || 'your-project';
           throw new Error(
             `Payment service not available (404). ` +
-            `The 'smart-responder' Edge Function is not deployed. ` +
+            `The 'create-checkout-session' Edge Function is not deployed. ` +
             `Deploy it via: https://supabase.com/dashboard/project/${projectId}/functions ` +
             `See DEPLOY_VIA_DASHBOARD.md for step-by-step instructions.`
           );

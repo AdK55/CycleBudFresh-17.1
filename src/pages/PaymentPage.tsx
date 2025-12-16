@@ -10,6 +10,8 @@ import { Navigate } from 'react-router-dom';
 import { ArrowLeft, Lock, Check, Loader2, CreditCard, Shield, Smartphone, Wallet } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TestModeBanner } from '@/components/payment/TestModeBanner';
+import { detectPlatform, isStripeAllowed } from '@/lib/platform-detection';
+import { MobilePaymentBlock } from '@/components/payment/MobilePaymentBlock';
 
 export default function PaymentPage() {
   const [searchParams] = useSearchParams();
@@ -92,6 +94,21 @@ export default function PaymentPage() {
 
   if (!user) {
     return <Navigate to="/auth" replace />;
+  }
+
+  // Platform compliance check - Block Stripe on mobile native apps/WebViews
+  // This is CRITICAL for App Store and Play Store policy compliance
+  const platform = detectPlatform();
+  const stripeAllowed = isStripeAllowed();
+
+  // If on iOS or Android native app/WebView, show mobile payment block
+  // Stripe is only allowed on web browsers (desktop or mobile browsers)
+  if (!stripeAllowed && (platform === 'ios' || platform === 'android')) {
+    return (
+      <AppLayout>
+        <MobilePaymentBlock platform={platform} />
+      </AppLayout>
+    );
   }
 
   // If no tier selected and not loading, show plan selection

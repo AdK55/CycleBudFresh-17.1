@@ -119,7 +119,7 @@ export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }
         </div>
 
         <p className="text-xs text-center text-muted-foreground mt-4">
-          Secure payments powered by Stripe
+          Secure payments • Web: Stripe • Mobile: App Store/Play Store
         </p>
       </DialogContent>
     </Dialog>
