@@ -133,7 +133,7 @@ export function AddPersonDialog({ disabled, onUpgradeRequest }: AddPersonDialogP
           </div>
           
           <div className="space-y-2">
-            <Label htmlFor="lastPeriod">Last Period Start Date</Label>
+            <Label htmlFor="lastPeriod">Last period started on (Day 1)</Label>
             <Input
               id="lastPeriod"
               type="date"

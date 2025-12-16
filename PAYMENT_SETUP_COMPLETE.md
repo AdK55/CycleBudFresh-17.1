@@ -259,3 +259,4 @@ Your payment system is now configured with:
 3. Configure Stripe Webhook
 4. Test payment flow
 
+

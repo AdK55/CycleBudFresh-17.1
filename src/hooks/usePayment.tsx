@@ -55,37 +55,197 @@ export function usePayment() {
 
       // Call Edge Function to create Stripe Checkout Session
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      const functionUrl = `${supabaseUrl}/functions/v1/create-checkout-session`;
+      
+      if (!supabaseUrl) {
+        throw new Error('Supabase URL is not configured. Please check your environment variables.');
+      }
+
+      // Validate Supabase URL is not a GitHub URL (safety check)
+      if (supabaseUrl.includes('github.com')) {
+        console.error('ERROR: Supabase URL appears to be a GitHub URL:', supabaseUrl);
+        throw new Error('Invalid Supabase URL configuration. Please check your environment variables.');
+      }
+
+      // TEMPORARY FIX: Using smart-responder until function is recreated with correct slug
+      // TODO: Delete smart-responder function and create new one with slug: create-checkout-session
+      const functionUrl = `${supabaseUrl}/functions/v1/smart-responder`;
+      console.log('Calling Edge Function:', functionUrl);
 
       const successUrl = `${window.location.origin}/payment?session_id={CHECKOUT_SESSION_ID}&tier=${tier}`;
       const cancelUrl = `${window.location.origin}/payment?canceled=true&tier=${tier}`;
 
-      const response = await fetch(functionUrl, {
+      console.log('Making request to Edge Function:', {
+        url: functionUrl,
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`,
-          'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-        },
-        body: JSON.stringify({
-          tier,
-          userId: user.id,
-          successUrl,
-          cancelUrl,
-        }),
+        hasAuth: !!session.access_token,
+        tier,
+        userId: user.id,
+      });
+
+      // First, verify the function exists by making a test request without auth
+      // This helps diagnose if the function is deployed
+      let response: Response;
+      try {
+        // Test if function exists (should return 401, not 404)
+        const testResponse = await fetch(functionUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({}),
+        }).catch(() => null);
+
+        if (testResponse?.status === 404) {
+          const projectId = supabaseUrl.match(/https:\/\/([^.]+)\.supabase\.co/)?.[1] || 'your-project';
+          throw new Error(
+            `Edge Function not deployed (404). ` +
+            `Please deploy 'smart-responder' function via Supabase Dashboard: ` +
+            `https://supabase.com/dashboard/project/${projectId}/functions ` +
+            `or check DEPLOY_VIA_DASHBOARD.md for instructions.`
+          );
+        }
+
+        // Now make the actual authenticated request
+        response = await fetch(functionUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`,
+            'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          },
+          body: JSON.stringify({
+            tier,
+            userId: user.id,
+            successUrl,
+            cancelUrl,
+          }),
+        });
+      } catch (fetchError: any) {
+        console.error('Fetch error details:', {
+          error: fetchError,
+          message: fetchError.message,
+          name: fetchError.name,
+          stack: fetchError.stack,
+          functionUrl,
+          supabaseUrl,
+          hasAuth: !!session?.access_token,
+        });
+        
+        // If error message already contains deployment info, re-throw it
+        if (fetchError.message?.includes('not deployed')) {
+          throw fetchError;
+        }
+        
+        // Provide more specific error messages
+        if (fetchError.message?.includes('Failed to fetch') || fetchError.name === 'TypeError') {
+          const projectId = supabaseUrl.match(/https:\/\/([^.]+)\.supabase\.co/)?.[1] || 'your-project';
+          throw new Error(
+            `Unable to connect to payment service. ` +
+            `This usually means the Edge Function is not deployed. ` +
+            `Please deploy 'smart-responder' via: ` +
+            `https://supabase.com/dashboard/project/${projectId}/functions ` +
+            `Check browser console (F12) for more details.`
+          );
+        }
+        throw fetchError;
+      }
+
+      console.log('Response received:', {
+        status: response.status,
+        statusText: response.statusText,
+        ok: response.ok,
+        headers: Object.fromEntries(response.headers.entries()),
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to create checkout session');
+        let errorData: any;
+        try {
+          const text = await response.text();
+          console.error('Error response body:', text);
+          errorData = JSON.parse(text);
+        } catch (parseError) {
+          errorData = { error: 'Unknown error', rawResponse: await response.text().catch(() => 'Could not read response') };
+        }
+        
+        console.error('Checkout session creation failed:', {
+          status: response.status,
+          statusText: response.statusText,
+          error: errorData,
+          functionUrl,
+          supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
+        });
+        
+        // Special handling for 404 - Edge Function not deployed
+        if (response.status === 404) {
+          const projectId = supabaseUrl.match(/https:\/\/([^.]+)\.supabase\.co/)?.[1] || 'your-project';
+          throw new Error(
+            `Payment service not available (404). ` +
+            `The 'smart-responder' Edge Function is not deployed. ` +
+            `Deploy it via: https://supabase.com/dashboard/project/${projectId}/functions ` +
+            `See DEPLOY_VIA_DASHBOARD.md for step-by-step instructions.`
+          );
+        }
+        
+        // Special handling for 401 - Authentication issue
+        if (response.status === 401) {
+          throw new Error('Authentication failed. Please sign out and sign in again.');
+        }
+        
+        // Special handling for 500 - Server error
+        if (response.status === 500) {
+          throw new Error(
+            'Payment service error (500). ' +
+            'The server encountered an error. Please try again or contact support.'
+          );
+        }
+        
+        // Special handling for CORS/network errors
+        if (response.status === 0 || response.statusText === '') {
+          throw new Error(
+            'Network error. Unable to connect to payment service. ' +
+            'Please check your internet connection and try again.'
+          );
+        }
+        
+        throw new Error(errorData.error || `Failed to create checkout session (${response.status}: ${response.statusText})`);
       }
 
-      const { url } = await response.json();
+      const result = await response.json();
+      console.log('Checkout session response:', result);
+
+      // Validate response structure
+      if (!result || typeof result !== 'object') {
+        console.error('Invalid response format:', result);
+        throw new Error('Invalid response from server');
+      }
+
+      const { url } = result;
 
       if (!url) {
-        throw new Error('No checkout URL returned');
+        console.error('No checkout URL in response:', result);
+        throw new Error('No checkout URL returned from server. Please check your Stripe configuration.');
       }
 
+      // Validate URL is a Stripe checkout URL
+      if (typeof url !== 'string') {
+        console.error('URL is not a string:', url, typeof url);
+        throw new Error('Invalid URL format returned from server');
+      }
+
+      if (!url.includes('checkout.stripe.com') && !url.includes('stripe.com')) {
+        console.error('Invalid checkout URL returned (not Stripe):', url);
+        throw new Error(`Invalid checkout URL returned: ${url}. Expected Stripe checkout URL.`);
+      }
+
+      // Additional safety check - ensure it's a valid URL
+      try {
+        new URL(url);
+      } catch (e) {
+        console.error('Invalid URL format:', url, e);
+        throw new Error('Invalid URL format returned from server');
+      }
+
+      console.log('Redirecting to Stripe Checkout:', url);
       // Redirect to Stripe Checkout
       window.location.href = url;
       

@@ -8,7 +8,7 @@ interface AuthContextType {
   session: Session | null;
   profile: Profile | null;
   loading: boolean;
-  signUp: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string) => Promise<{ error: Error | null; requiresEmailConfirmation?: boolean }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -88,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = async (email: string, password: string) => {
     const redirectUrl = `${window.location.origin}/`;
     
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -96,7 +96,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
     
-    return { error: error as Error | null };
+    // If sign-up succeeds and user is immediately authenticated (no email confirmation required)
+    // the session will be available in data.session
+    if (!error && data?.session && data?.user) {
+      // User is immediately authenticated - update state
+      setSession(data.session);
+      setUser(data.user);
+      // Fetch profile after a short delay to ensure user is set
+      setTimeout(() => {
+        fetchProfile(data.user.id);
+      }, 100);
+      return { error: null, requiresEmailConfirmation: false };
+    }
+    
+    // If data.user exists but no session, email confirmation is required
+    // The user will be authenticated after they confirm their email
+    if (!error && data?.user && !data?.session) {
+      return { error: null, requiresEmailConfirmation: true };
+    }
+    
+    return { error: error as Error | null, requiresEmailConfirmation: false };
   };
 
   const signIn = async (email: string, password: string) => {

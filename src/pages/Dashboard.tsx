@@ -196,7 +196,7 @@ export default function Dashboard() {
                   </div>
                   <div className="flex-1 min-w-[200px]">
                     <label htmlFor="lastPeriod" className="text-sm text-muted-foreground mb-2 block">
-                      Last Period
+                      Last period started on (Day 1)
                     </label>
                     <Input
                       id="lastPeriod"

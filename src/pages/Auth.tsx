@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -20,8 +20,14 @@ export default function Auth() {
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  // Navigate when user becomes authenticated
+  useEffect(() => {
+    if (user) {
+      navigate('/');
+    }
+  }, [user, navigate]);
+
   if (user) {
-    navigate('/');
     return null;
   }
 
@@ -55,21 +61,51 @@ export default function Auth() {
 
     setLoading(true);
 
-    const { error } = isSignUp 
-      ? await signUp(email, password)
-      : await signIn(email, password);
-
-    if (error) {
-      toast({
-        variant: 'destructive',
-        title: isSignUp ? 'Sign up failed' : 'Sign in failed',
-        description: error.message,
-      });
+    if (isSignUp) {
+      const { error, requiresEmailConfirmation } = await signUp(email, password);
+      
+      if (error) {
+        toast({
+          variant: 'destructive',
+          title: 'Sign up failed',
+          description: error.message,
+        });
+        setLoading(false);
+      } else if (requiresEmailConfirmation) {
+        // Email confirmation required
+        toast({
+          title: 'Account created!',
+          description: 'Please check your email to confirm your account, then sign in.',
+        });
+        // Switch to sign in mode
+        setIsSignUp(false);
+        setEmail('');
+        setPassword('');
+        setLoading(false);
+      } else {
+        // User is immediately authenticated - useEffect will handle navigation
+        toast({ 
+          title: 'Account created!',
+          description: 'Redirecting to your dashboard...'
+        });
+        setLoading(false);
+      }
     } else {
-      toast({ title: isSignUp ? 'Account created!' : 'Welcome back!' });
-      navigate('/');
+      const { error } = await signIn(email, password);
+      
+      if (error) {
+        toast({
+          variant: 'destructive',
+          title: 'Sign in failed',
+          description: error.message,
+        });
+        setLoading(false);
+      } else {
+        toast({ title: 'Welcome back!' });
+        // Navigation will happen via useEffect when user state updates
+        setLoading(false);
+      }
     }
-    setLoading(false);
   };
 
   return (

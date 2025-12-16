@@ -177,6 +177,31 @@ serve(async (req) => {
 
     const session = await stripe.checkout.sessions.create(sessionConfig);
 
+    // Validate session URL
+    if (!session.url) {
+      console.error("Stripe session created but no URL returned:", session);
+      return new Response(
+        JSON.stringify({ error: "Stripe session created but no checkout URL returned" }),
+        { status: 500, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    // Validate URL is from Stripe
+    if (!session.url.includes('checkout.stripe.com')) {
+      console.error("Invalid Stripe checkout URL:", session.url);
+      return new Response(
+        JSON.stringify({ error: `Invalid checkout URL: ${session.url}` }),
+        { status: 500, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    console.log("Checkout session created successfully:", {
+      sessionId: session.id,
+      url: session.url,
+      mode: session.mode,
+      tier,
+    });
+
     // Log audit event
     try {
       await supabase

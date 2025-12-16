@@ -64,9 +64,15 @@ serve(async (req) => {
     }
 
     // Retrieve Stripe checkout session with subscription details (if subscription)
-    const session = await stripe.checkout.sessions.retrieve(sessionId, {
-      expand: session.mode === 'subscription' ? ['subscription'] : []
-    });
+    // First retrieve without expand to check mode
+    const sessionBasic = await stripe.checkout.sessions.retrieve(sessionId);
+    
+    // Then retrieve with expand if it's a subscription
+    const session = sessionBasic.mode === 'subscription'
+      ? await stripe.checkout.sessions.retrieve(sessionId, {
+          expand: ['subscription']
+        })
+      : sessionBasic;
 
     // Verify payment was successful
     if (session.payment_status === "paid" && session.metadata?.userId) {

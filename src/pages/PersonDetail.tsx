@@ -25,7 +25,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Trash2, Home, Edit } from 'lucide-react';
+import { Trash2, Home, Edit, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   Dialog,
@@ -36,6 +36,8 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { UpgradeDialog } from '@/components/dashboard/UpgradeDialog';
+import { SUBSCRIPTION_TIERS, getNextTier } from '@/lib/cycle-utils';
 
 export default function PersonDetail() {
   const { id } = useParams();
@@ -59,6 +61,7 @@ export default function PersonDetail() {
     cycle_length?: string;
     period_length?: string;
   }>({});
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   if (authLoading) return <div className="min-h-screen bg-background" />;
   if (!user) return <Navigate to="/auth" replace />;
@@ -281,7 +284,7 @@ export default function PersonDetail() {
             <p className="text-muted-foreground">Next period: {formatDate(cycleInfo.nextPeriodDate)}</p>
             {!isEditingLastPeriod ? (
               <div className="flex items-center gap-2">
-                <span className="text-muted-foreground">Last Period:</span>
+                <span className="text-muted-foreground">Last Period started on:</span>
                 <span className="font-medium">{formatDate(person.last_period_date)}</span>
                 <Button
                   variant="ghost"
@@ -295,7 +298,7 @@ export default function PersonDetail() {
               </div>
             ) : (
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-muted-foreground">Last Period:</span>
+                <span className="text-muted-foreground">Last Period: started on:</span>
                 <Input
                   type="date"
                   value={editedLastPeriod}
@@ -336,7 +339,21 @@ export default function PersonDetail() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           <Card className="glass">
-            <CardHeader><CardTitle>Cycle Overview</CardTitle></CardHeader>
+            <CardHeader>
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <CardTitle>Cycle Overview</CardTitle>
+                <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm text-muted-foreground">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-medium">Cycle:</span>
+                    <span className="text-foreground">{person.cycle_length} days</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-medium">Period:</span>
+                    <span className="text-foreground">{person.period_length} days</span>
+                  </div>
+                </div>
+              </div>
+            </CardHeader>
             <CardContent className="flex justify-center">
               <CycleArc 
                 cycleInfo={cycleInfo} 
@@ -412,7 +429,55 @@ export default function PersonDetail() {
             Delete Person
           </Button>
         </div>
+
+        {/* You've reached your limit banner */}
+        {persons.length >= limit && (
+          <div className="p-4 rounded-xl bg-primary/10 border border-primary/30 flex items-center justify-between gap-6 mt-6">
+            <div className="flex-1 min-w-0">
+              {persons.length > 10 ? (
+                <>
+                  <p className="font-medium">You've reached your limit of 10 persons</p>
+                  <p className="text-sm text-muted-foreground">
+                    Upgrade to Plus for ${SUBSCRIPTION_TIERS.premium_30.price}/mo to track {SUBSCRIPTION_TIERS.premium_30.description}, or buy Forever for ${SUBSCRIPTION_TIERS.forever.price} one-time
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="font-medium">You've reached your limit of {limit} {limit === 1 ? 'person' : 'people'}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {(() => {
+                      const nextTier = getNextTier(currentTier, persons.length);
+                      return nextTier ? (
+                        <>
+                          Upgrade to {SUBSCRIPTION_TIERS[nextTier].name} for ${SUBSCRIPTION_TIERS[nextTier].price}
+                          {SUBSCRIPTION_TIERS[nextTier].isOneTime ? ' one-time' : '/mo'} to track {SUBSCRIPTION_TIERS[nextTier].description}
+                        </>
+                      ) : null;
+                    })()}
+                  </p>
+                </>
+              )}
+            </div>
+            <Button 
+              onClick={() => {
+                const suggestedTier = persons.length > 10 ? 'premium_30' : (getNextTier(currentTier, persons.length) || 'premium_10');
+                setUpgradeOpen(true);
+              }} 
+              className="gap-2 flex-shrink-0"
+            >
+              <Sparkles className="h-4 w-4" />
+              Upgrade
+            </Button>
+          </div>
+        )}
       </div>
+
+      <UpgradeDialog
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        currentTier={currentTier}
+        suggestedTier={persons.length > 10 ? 'premium_30' : (getNextTier(currentTier, persons.length) || 'premium_10')}
+      />
 
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
         <DialogContent className="glass">

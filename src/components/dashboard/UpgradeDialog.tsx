@@ -21,8 +21,14 @@ export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }
     : ['free', 'premium_10', 'premium_30', 'forever'];
 
   const handleUpgrade = (tier: SubscriptionTier) => {
+    console.log('Upgrade button clicked for tier:', tier);
+    // Close dialog first
     onOpenChange(false);
-    navigate(`/payment?tier=${tier}`);
+    // Use setTimeout to ensure dialog closes before navigation
+    setTimeout(() => {
+      console.log('Navigating to payment page with tier:', tier);
+      navigate(`/payment?tier=${tier}`);
+    }, 100);
   };
 
   return (
@@ -85,9 +91,18 @@ export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }
 
                 {!isCurrentTier && tier !== 'free' && (
                   <Button
-                    className="w-full mt-3"
-                    variant={isSuggested || showOnlyPlus || tier === 'forever' ? 'default' : 'outline'}
-                    onClick={() => handleUpgrade(tier)}
+                    type="button"
+                    className={`w-full mt-3 ${
+                      tier === 'premium_30' 
+                        ? '!bg-primary !text-primary-foreground hover:!bg-primary/90' 
+                        : ''
+                    }`}
+                    variant={isSuggested || showOnlyPlus || tier === 'forever' || tier === 'premium_30' ? 'default' : 'outline'}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleUpgrade(tier);
+                    }}
                     size="lg"
                   >
                     <Check className="h-4 w-4 mr-2" />

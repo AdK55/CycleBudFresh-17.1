@@ -22,12 +22,19 @@ export default function PaymentPage() {
 
   useEffect(() => {
     const tier = searchParams.get('tier') as SubscriptionTier;
+    console.log('PaymentPage: tier from URL:', tier);
     if (tier && (tier === 'premium_10' || tier === 'premium_30' || tier === 'forever')) {
+      console.log('PaymentPage: Setting selected tier to:', tier);
       setSelectedTier(tier);
+    } else if (!tier) {
+      // No tier specified - allow user to select from available plans
+      // Don't redirect, just leave selectedTier as null so we show plan selection
+      console.log('PaymentPage: No tier specified, showing plan selection');
     } else {
-      navigate('/dashboard');
+      console.warn('PaymentPage: Invalid tier parameter:', tier);
+      // Still allow them to see the page and select a plan
     }
-  }, [searchParams, navigate]);
+  }, [searchParams]);
 
   // Handle payment return from Stripe
   useEffect(() => {
@@ -37,14 +44,19 @@ export default function PaymentPage() {
     
     if (canceled === 'true') {
       setError('Payment was canceled. You can try again when ready.');
-      // Clear the canceled param
-      if (selectedTier) {
-        navigate(`/payment?tier=${selectedTier}`, { replace: true });
+      // Clear the canceled param but keep tier if available
+      if (tier && (tier === 'premium_10' || tier === 'premium_30' || tier === 'forever')) {
+        setSelectedTier(tier);
+        navigate(`/payment?tier=${tier}`, { replace: true });
+      } else {
+        // Clear canceled param but stay on payment page
+        navigate('/payment', { replace: true });
       }
       return;
     }
     
     if (sessionId && tier && (tier === 'premium_10' || tier === 'premium_30' || tier === 'forever')) {
+      setSelectedTier(tier); // Set tier from URL for verification
       verifyCheckoutSession(sessionId)
         .then(() => {
           setSuccess(true);
@@ -59,7 +71,7 @@ export default function PaymentPage() {
           sessionStorage.setItem('pending_verification', JSON.stringify({ sessionId, tier }));
         });
     }
-  }, [searchParams, navigate, verifyCheckoutSession, selectedTier]);
+  }, [searchParams, navigate, verifyCheckoutSession]);
 
   const handleCheckout = async () => {
     if (!selectedTier) return;
@@ -82,9 +94,8 @@ export default function PaymentPage() {
     return <Navigate to="/auth" replace />;
   }
 
-  if (!selectedTier) {
-    return <Navigate to="/dashboard" replace />;
-  }
+  // If no tier selected and not loading, show plan selection
+  // Don't redirect - allow user to choose a plan
 
   if (success) {
     return (
@@ -106,6 +117,66 @@ export default function PaymentPage() {
               </div>
             </CardContent>
           </Card>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  // If no tier selected, show plan selection
+  if (!selectedTier) {
+    const availableTiers: SubscriptionTier[] = ['premium_10', 'premium_30', 'forever'];
+    
+    return (
+      <AppLayout>
+        <div className="min-h-screen p-6">
+          <div className="max-w-5xl mx-auto">
+            <TestModeBanner />
+            
+            <Button
+              variant="ghost"
+              onClick={() => navigate('/dashboard')}
+              className="mb-6"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Dashboard
+            </Button>
+
+            <div className="text-center mb-8">
+              <h1 className="text-3xl font-bold mb-2">Choose Your Plan</h1>
+              <p className="text-muted-foreground">Select a subscription plan to continue</p>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-6 mb-8">
+              {availableTiers.map((tier) => {
+                const tierInfo = SUBSCRIPTION_TIERS[tier];
+                return (
+                  <Card key={tier} className="glass hover:border-primary transition-all">
+                    <CardHeader>
+                      <CardTitle>{tierInfo.name}</CardTitle>
+                      <CardDescription>{tierInfo.description}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="text-center">
+                        <span className="text-4xl font-bold">${tierInfo.price}</span>
+                        {!tierInfo.isOneTime && <span className="text-muted-foreground">/mo</span>}
+                        {tierInfo.isOneTime && <span className="text-sm text-muted-foreground block mt-1">one-time</span>}
+                      </div>
+                      <Button
+                        onClick={() => {
+                          setSelectedTier(tier);
+                          navigate(`/payment?tier=${tier}`, { replace: true });
+                        }}
+                        className="w-full"
+                        variant={tier === 'premium_30' ? 'default' : 'outline'}
+                      >
+                        Select {tierInfo.name}
+                      </Button>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </AppLayout>
     );
