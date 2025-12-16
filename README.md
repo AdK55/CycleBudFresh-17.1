@@ -61,12 +61,12 @@ npm install
 3. Set up environment variables:
 Create a `.env` file in the root directory with:
 ```
-# Required
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_key
+# Required - Supabase Configuration
+VITE_SUPABASE_URL=https://tzejojjfpfnarmkfbimt.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR6ZWpvampmcGZuYXJta2ZiaW10Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU4MjkyOTksImV4cCI6MjA4MTQwNTI5OX0.14ha8yzda7bQlzjoqER1an7EBE1hAGd6R8Z1iAWuMhM
 
-# Optional - Payment (required for subscription features)
-VITE_STRIPE_PUBLISHABLE_KEY=your_stripe_key
+# Required - Stripe Configuration (for payment features)
+VITE_STRIPE_PUBLISHABLE_KEY=pk_live_51SefhhQj0QtYmcVfs71Rp2GmkZHRaxRoJn1sEErEu0h9CudkXVhE2ILSxVKfIp40ert3g862FJjBGS3CkAn1T2i800YhfEasNG
 
 # Optional - Monitoring & Analytics
 VITE_SENTRY_DSN=your_sentry_dsn
@@ -75,7 +75,11 @@ VITE_PLAUSIBLE_DOMAIN=yourdomain.com
 VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX
 ```
 
-See `MONITORING_SETUP.md` for detailed monitoring configuration.
+**⚠️ Important**: 
+- The `.env` file is in `.gitignore` to protect your keys
+- Server-side secrets (Stripe secret key, webhook secret) must be set in Supabase Dashboard
+- See `PAYMENT_SETUP_COMPLETE.md` for complete payment system setup instructions
+- See `MONITORING_SETUP.md` for detailed monitoring configuration
 
 4. Start the development server:
 ```sh
@@ -137,7 +141,25 @@ The built files will be in the `dist/` directory.
 
 ## Payment Integration
 
-The application includes Stripe payment integration for subscription management. See `PAYMENT_INTEGRATION.md` for detailed setup instructions.
+The application includes Stripe payment integration for subscription management.
+
+### Current Configuration
+
+- **Supabase Project**: `tzejojjfpfnarmkfbimt`
+- **Stripe Mode**: Live (production keys configured)
+- **Payment Methods**: Credit Cards, Apple Pay, Google Pay, Stripe Link
+
+### Setup Required
+
+**Client-Side**: ✅ Configured (see `.env` file above)
+
+**Server-Side**: ⚠️ Action Required
+1. Set Supabase Secrets (Stripe secret key, webhook secret, price IDs)
+2. Deploy Edge Functions
+3. Configure Stripe Webhook
+4. Create Stripe Products and Prices
+
+**See `PAYMENT_SETUP_COMPLETE.md` for detailed setup instructions.**
 
 ### Supabase Edge Functions
 

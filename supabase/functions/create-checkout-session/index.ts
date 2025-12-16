@@ -14,6 +14,7 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
 const PRICE_IDS: Record<string, string> = {
   premium_10: Deno.env.get("STRIPE_PRICE_ID_PREMIUM_10") || "",
   premium_100: Deno.env.get("STRIPE_PRICE_ID_PREMIUM_100") || "",
+  // Forever is a one-time payment, handled separately
 };
 
 serve(async (req) => {
@@ -49,9 +50,19 @@ serve(async (req) => {
     // Parse request body
     const { tier, userId, successUrl, cancelUrl } = await req.json();
 
-    if (!tier || !PRICE_IDS[tier]) {
+    // Validate tier
+    const validTiers = ['premium_10', 'premium_100', 'forever'];
+    if (!tier || !validTiers.includes(tier)) {
       return new Response(
         JSON.stringify({ error: "Invalid subscription tier" }),
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    // For subscription tiers, require price ID
+    if (tier !== 'forever' && !PRICE_IDS[tier]) {
+      return new Response(
+        JSON.stringify({ error: `Missing price ID for tier: ${tier}` }),
         { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
@@ -82,29 +93,20 @@ serve(async (req) => {
         .eq("user_id", userId);
     }
 
+    // Determine if this is a one-time payment or subscription
+    const isOneTime = tier === 'forever';
+    
     // Create Stripe Checkout Session with all payment methods enabled
     // Stripe automatically shows Google Pay, Apple Pay, Link, etc. based on availability
-    const session = await stripe.checkout.sessions.create({
+    const sessionConfig: any = {
       customer: customerId,
       payment_method_types: ["card", "link"], // Link enables one-click payments
-      line_items: [
-        {
-          price: PRICE_IDS[tier],
-          quantity: 1,
-        },
-      ],
-      mode: "subscription",
+      mode: isOneTime ? "payment" : "subscription",
       success_url: successUrl,
       cancel_url: cancelUrl,
       metadata: {
         userId: userId,
         tier: tier,
-      },
-      subscription_data: {
-        metadata: {
-          userId: userId,
-          tier: tier,
-        },
       },
       // Allow promotion codes
       allow_promotion_codes: true,
@@ -126,7 +128,41 @@ serve(async (req) => {
         address: "auto",
         name: "auto",
       },
-    });
+    };
+
+    // Set line items based on payment type
+    if (isOneTime) {
+      // One-time payment: $69 for Forever plan
+      sessionConfig.line_items = [
+        {
+          price_data: {
+            currency: "usd",
+            product_data: {
+              name: "Forever Plan - Buy the App",
+              description: "One-time payment for lifetime access (Up to 10 people)",
+            },
+            unit_amount: 6900, // $69.00 in cents
+          },
+          quantity: 1,
+        },
+      ];
+    } else {
+      // Subscription payment
+      sessionConfig.line_items = [
+        {
+          price: PRICE_IDS[tier],
+          quantity: 1,
+        },
+      ];
+      sessionConfig.subscription_data = {
+        metadata: {
+          userId: userId,
+          tier: tier,
+        },
+      };
+    }
+
+    const session = await stripe.checkout.sessions.create(sessionConfig);
 
     return new Response(
       JSON.stringify({

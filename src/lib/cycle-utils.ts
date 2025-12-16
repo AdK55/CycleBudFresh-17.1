@@ -120,23 +120,26 @@ export function formatDate(date: Date | string): string {
   return format(d, 'MMM d, yyyy');
 }
 
-export type SubscriptionTier = 'free' | 'premium_10' | 'premium_100';
+export type SubscriptionTier = 'free' | 'premium_10' | 'premium_100' | 'forever';
 
 export interface TierInfo {
   name: string;
   limit: number;
   price: number;
   description: string;
+  isOneTime?: boolean; // true for one-time payments, false/undefined for recurring
 }
 
 export const SUBSCRIPTION_TIERS: Record<SubscriptionTier, TierInfo> = {
   free: { name: 'Free', limit: 1, price: 0, description: '1 person' },
-  premium_10: { name: 'Standard', limit: 10, price: 1, description: '2-10 people' },
-  premium_100: { name: 'Plus', limit: 100, price: 5, description: 'Up to 100 people' },
+  premium_10: { name: 'Standard', limit: 10, price: 1, description: 'Up to 10 people' },
+  premium_100: { name: 'Plus', limit: 30, price: 5, description: 'Up to 30 people' },
+  forever: { name: 'Forever', limit: 10, price: 69, description: 'Up to 10 people', isOneTime: true },
 };
 
 export function getSubscriptionLimit(tier: string): number {
-  if (tier === 'premium_100' || tier === 'premium_20') return 100;
+  if (tier === 'forever') return 10;
+  if (tier === 'premium_100' || tier === 'premium_20') return 30;
   if (tier === 'premium_10' || tier === 'premium_3') return 10;
   return 1;
 }
@@ -144,6 +147,7 @@ export function getSubscriptionLimit(tier: string): number {
 export function getNextTier(currentTier: string, currentCount: number): SubscriptionTier | null {
   if (currentTier === 'free' && currentCount >= 1) return 'premium_10';
   if ((currentTier === 'premium_10' || currentTier === 'premium_3') && currentCount >= 10) return 'premium_100';
-  if ((currentTier === 'premium_100' || currentTier === 'premium_20') && currentCount >= 100) return null;
+  if ((currentTier === 'premium_100' || currentTier === 'premium_20') && currentCount >= 30) return null;
+  // Forever can be suggested at any time
   return null;
 }

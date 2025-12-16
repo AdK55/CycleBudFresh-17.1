@@ -160,7 +160,7 @@ export default function Dashboard() {
             <div className="grid gap-4 md:grid-cols-2 mt-6">
               {persons.map((person, index) => {
                 // Determine if this person should be locked based on subscription tier
-                // Free tier: limit 1, Standard: limit 10, Plus: limit 100
+                // Free tier: limit 1, Standard: limit 10, Plus: limit 30, Forever: limit 10
                 const isLocked = index >= limit;
                 
                 return (
@@ -227,14 +227,19 @@ export default function Dashboard() {
                   <>
                     <p className="font-medium">You've reached your limit of 10 persons</p>
                     <p className="text-sm text-muted-foreground">
-                      Upgrade to Plus for ${SUBSCRIPTION_TIERS.premium_100.price}/mo to track {SUBSCRIPTION_TIERS.premium_100.description}
+                      Upgrade to Plus for ${SUBSCRIPTION_TIERS.premium_100.price}/mo to track {SUBSCRIPTION_TIERS.premium_100.description}, or buy Forever for ${SUBSCRIPTION_TIERS.forever.price} one-time
                     </p>
                   </>
                 ) : (
                   <>
                     <p className="font-medium">You've reached your limit of {limit} {limit === 1 ? 'person' : 'people'}</p>
                     <p className="text-sm text-muted-foreground">
-                      {nextTier && `Upgrade to ${SUBSCRIPTION_TIERS[nextTier].name} for $${SUBSCRIPTION_TIERS[nextTier].price}/mo to track ${SUBSCRIPTION_TIERS[nextTier].description}`}
+                      {nextTier && (
+                        <>
+                          Upgrade to {SUBSCRIPTION_TIERS[nextTier].name} for ${SUBSCRIPTION_TIERS[nextTier].price}
+                          {SUBSCRIPTION_TIERS[nextTier].isOneTime ? ' one-time' : '/mo'} to track {SUBSCRIPTION_TIERS[nextTier].description}
+                        </>
+                      )}
                     </p>
                   </>
                 )}

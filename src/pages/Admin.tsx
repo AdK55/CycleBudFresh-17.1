@@ -969,7 +969,7 @@ export default function Admin() {
                             </td>
                             <td className="p-3 text-sm">
                               <span className="px-2 py-1 rounded-full text-xs bg-green-500/10 text-green-500">
-                                {payment.subscription_tier === 'premium_10' ? 'Standard' : 'Plus'}
+                                {payment.subscription_tier === 'premium_10' ? 'Standard' : payment.subscription_tier === 'forever' ? 'Forever' : 'Plus'}
                               </span>
                             </td>
                             <td className="p-3 text-sm font-semibold">

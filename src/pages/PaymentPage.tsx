@@ -21,7 +21,7 @@ export default function PaymentPage() {
 
   useEffect(() => {
     const tier = searchParams.get('tier') as SubscriptionTier;
-    if (tier && (tier === 'premium_10' || tier === 'premium_100')) {
+    if (tier && (tier === 'premium_10' || tier === 'premium_100' || tier === 'forever')) {
       setSelectedTier(tier);
     } else {
       navigate('/dashboard');
@@ -43,7 +43,7 @@ export default function PaymentPage() {
       return;
     }
     
-    if (sessionId && tier && (tier === 'premium_10' || tier === 'premium_100')) {
+    if (sessionId && tier && (tier === 'premium_10' || tier === 'premium_100' || tier === 'forever')) {
       verifyCheckoutSession(sessionId)
         .then(() => {
           setSuccess(true);
@@ -133,15 +133,21 @@ export default function PaymentPage() {
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
                     <span className="font-medium">{tierInfo.name} Plan</span>
-                    <span className="text-2xl font-bold">${tierInfo.price}/mo</span>
+                    <span className="text-2xl font-bold">
+                      ${tierInfo.price}
+                      {!tierInfo.isOneTime && <span className="text-sm font-normal">/mo</span>}
+                    </span>
                   </div>
                   <p className="text-sm text-muted-foreground">{tierInfo.description}</p>
+                  {tierInfo.isOneTime && (
+                    <p className="text-xs text-muted-foreground italic">One-time payment • Own it forever</p>
+                  )}
                 </div>
 
                 <div className="border-t pt-4 space-y-2">
                   <div className="flex justify-between text-sm">
                     <span>Subtotal</span>
-                    <span>${tierInfo.price}/month</span>
+                    <span>${tierInfo.price}{tierInfo.isOneTime ? '' : '/month'}</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span>Tax</span>
@@ -149,13 +155,15 @@ export default function PaymentPage() {
                   </div>
                   <div className="border-t pt-2 flex justify-between font-semibold">
                     <span>Total</span>
-                    <span>${tierInfo.price}/month</span>
+                    <span>${tierInfo.price}{tierInfo.isOneTime ? ' one-time' : '/month'}</span>
                   </div>
                 </div>
 
                 <div className="pt-4 border-t">
                   <p className="text-xs text-muted-foreground">
-                    • Billed monthly • Cancel anytime • No setup fees
+                    {tierInfo.isOneTime 
+                      ? '• One-time payment • Lifetime access • No recurring charges'
+                      : '• Billed monthly • Cancel anytime • No setup fees'}
                   </p>
                 </div>
               </CardContent>

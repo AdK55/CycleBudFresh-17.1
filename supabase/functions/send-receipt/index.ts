@@ -112,7 +112,13 @@ serve(async (req) => {
                 </div>
                 <div class="detail-row">
                   <span><strong>Subscription Plan:</strong></span>
-                  <span>${transaction.subscription_tier === 'premium_10' ? 'Standard ($1/month)' : 'Plus ($5/month)'}</span>
+                  <span>${
+                    transaction.subscription_tier === 'premium_10' 
+                      ? 'Standard ($1/month)' 
+                      : transaction.subscription_tier === 'forever'
+                      ? 'Forever ($69 one-time)'
+                      : 'Plus ($5/month)'
+                  }</span>
                 </div>
                 <div class="detail-row">
                   <span><strong>Payment Method:</strong></span>

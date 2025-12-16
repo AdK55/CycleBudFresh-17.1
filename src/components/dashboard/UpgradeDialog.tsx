@@ -14,11 +14,11 @@ interface UpgradeDialogProps {
 export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }: UpgradeDialogProps) {
   const navigate = useNavigate();
   
-  // If user is on Standard (premium_10), only show Plus plan
+  // If user is on Standard (premium_10), only show Plus and Forever plans
   const showOnlyPlus = currentTier === 'premium_10' || currentTier === 'premium_3';
   const tiers: SubscriptionTier[] = showOnlyPlus 
-    ? ['premium_100'] 
-    : ['free', 'premium_10', 'premium_100'];
+    ? ['premium_100', 'forever'] 
+    : ['free', 'premium_10', 'premium_100', 'forever'];
 
   const handleUpgrade = (tier: SubscriptionTier) => {
     onOpenChange(false);
@@ -78,19 +78,24 @@ export function UpgradeDialog({ open, onOpenChange, currentTier, suggestedTier }
                   
                   <div className="text-right">
                     <span className="text-2xl font-bold">${info.price}</span>
-                    {info.price > 0 && <span className="text-sm text-muted-foreground">/mo</span>}
+                    {info.price > 0 && !info.isOneTime && <span className="text-sm text-muted-foreground">/mo</span>}
+                    {info.isOneTime && <span className="text-sm text-muted-foreground"> one-time</span>}
                   </div>
                 </div>
 
                 {!isCurrentTier && tier !== 'free' && (
                   <Button
                     className="w-full mt-3"
-                    variant={isSuggested || showOnlyPlus ? 'default' : 'outline'}
+                    variant={isSuggested || showOnlyPlus || tier === 'forever' ? 'default' : 'outline'}
                     onClick={() => handleUpgrade(tier)}
                     size="lg"
                   >
                     <Check className="h-4 w-4 mr-2" />
-                    {isSuggested || showOnlyPlus ? `Yeah, upgrade to ${info.name}!` : `Upgrade to ${info.name}`}
+                    {tier === 'forever' 
+                      ? 'Buy the app' 
+                      : isSuggested || showOnlyPlus 
+                        ? `Yeah, upgrade to ${info.name}!` 
+                        : `Upgrade to ${info.name}`}
                   </Button>
                 )}
               </div>

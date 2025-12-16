@@ -48,7 +48,8 @@ serve(async (req) => {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
         
-        if (session.mode === "subscription" && session.metadata?.userId) {
+        // Handle both subscription and one-time payments
+        if ((session.mode === "subscription" || session.mode === "payment") && session.metadata?.userId) {
           const { userId, tier } = session.metadata;
 
           // Update user profile

@@ -28,7 +28,7 @@ export function usePayment() {
     }
 
     // Validate tier
-    if (tier !== 'premium_10' && tier !== 'premium_100') {
+    if (tier !== 'premium_10' && tier !== 'premium_100' && tier !== 'forever') {
       toast({
         variant: 'destructive',
         title: 'Invalid subscription tier',
